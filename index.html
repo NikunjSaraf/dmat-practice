@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dMAT Practice Room</title>
+<meta name="description" content="Timed dMAT exam simulator: Figure Sequences, Mathematical Equations and Latin Squares (25 minutes each), a 30-minute break and a 90-minute General Academic module, with a Latin squares trainer.">
+<meta name="theme-color" content="#2346d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="dMAT">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm exam hall — clear, quiet, precise; timer is the only loud thing.
+   IDEA: the test-centre answer screen: section bar, clock, question palette.
+   PICTURE: the exam-day timeline strip on home; the working grid/matrices inside the test.
+   COLOUR and TYPE: white paper, near-black ink, cobalt accent, signal red for time; IBM Plex Sans.
+   LAYOUT: one column home with timeline + plan + progress; exam = top bar, palette, work area, bottom bar. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--panel:light-dark(#f3f4f7,#181c22);--ink:light-dark(#15171b,#e9ebef);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#dfe2e8,#2a303a);--acc:light-dark(#2346d6,#7d97ff);--accbg:light-dark(#e8edff,#1c2547);--warn:light-dark(#c8321f,#ff7a66);--ok:light-dark(#18794e,#4cc38a);--okbg:light-dark(#e3f4ea,#13301f);--badbg:light-dark(#fbe7e4,#3a1712)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em;text-wrap:balance}h1{font-size:clamp(30px,4.5vw,46px);font-weight:700}h2{font-size:24px}h3{font-size:18px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}button:disabled{opacity:.45;cursor:default}
+select,input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.mute{color:var(--mute)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0}
+.brand i{width:26px;height:26px;border-radius:6px;background:var(--acc);display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+.nav{display:flex;gap:6px;flex-wrap:wrap}.nav button{border-color:transparent}.nav button.on{background:var(--accbg);color:var(--acc);font-weight:600}
+.sync{font-size:13px;color:var(--mute)}
+</style>
+<header class="top" id="topbar">
+ <button class="brand" data-act="home"><i>dM</i>dMAT Practice Room</button>
+ <nav class="nav" id="nav">
+  <button data-act="home" data-v="home">Home</button>
+  <button data-act="trainer" data-v="trainer">Latin trainer</button>
+  <button data-act="progress" data-v="progress">Progress</button>
+ </nav>
+ <span class="sync" id="sync">Loading saved history…</span>
+</header>
+<main id="app"><div class="wrap"><h1>dMAT Practice Room</h1><p class="mute">Preparing your exam room…</p></div></main>
+<div id="modal"></div>
+<style>
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.count{font-size:clamp(56px,9vw,96px);font-weight:700;line-height:1;color:var(--acc)}
+.count small{font-size:20px;font-weight:500;color:var(--mute);margin-left:8px}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.tl{display:flex;flex-direction:column;gap:8px}
+.tlrow{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;border:0;background:none;padding:0;text-align:left;min-height:48px}
+.tlbar{height:40px;border-radius:6px;background:var(--accbg);position:relative;overflow:hidden}
+.tlbar b{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:6px}
+.tlbar.brk{background:repeating-linear-gradient(135deg,var(--panel) 0 8px,var(--bg) 8px 16px);border:1px dashed var(--line)}
+.tlrow span:last-child{text-align:right;color:var(--mute);font-size:14px}
+.tlrow:hover .tlbar b{filter:brightness(1.15)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:28px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.card h3{margin-bottom:6px}.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.plan li{margin:6px 0}.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--panel);color:var(--mute)}
+.pill.w{background:var(--badbg);color:var(--warn)}.pill.g{background:var(--okbg);color:var(--ok)}
+.meter{height:10px;border-radius:5px;background:var(--panel);overflow:hidden;margin-top:6px}.meter b{display:block;height:100%;background:var(--acc)}
+.note{font-size:14px;color:var(--mute);border-left:3px solid var(--line);padding-left:12px;margin-top:24px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.tlrow{grid-template-columns:110px minmax(0,1fr) 52px}}
+/* exam */
+.xbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(3vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.xbar h2{font-size:18px;margin:0;margin-right:auto}
+.clock{font-size:26px;font-weight:700;min-width:96px;text-align:right}.clock.low{color:var(--warn)}
+.pal{display:flex;gap:6px;flex-wrap:wrap;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);background:var(--panel)}
+.pal button{min-width:44px;padding:0 6px;font-size:14px;position:relative}
+.pal button.a{background:var(--accbg);border-color:var(--acc)}.pal button.cur{outline:2px solid var(--ink)}
+.pal button.f::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.work{max-width:1240px;margin:0 auto;padding:20px max(3vw,12px) 110px}
+.xfoot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(3vw,12px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap;z-index:5}
+.instr{color:var(--mute);margin:0 0 14px;font-size:15px}
+/* figure sequences */
+.seq{display:grid;grid-template-columns:repeat(4,minmax(0,140px));gap:12px}
+.mxw{text-align:center;font-size:13px;color:var(--mute)}.mx{width:100%;height:auto;display:block}
+.mxbg{fill:light-dark(#fff,#f2f3f5);stroke:#1d2024;stroke-width:1.5}.mxl{stroke:#c3c8d0;stroke-width:1}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.optset h3{font-size:16px}.optrow{display:grid;grid-template-columns:repeat(3,minmax(0,130px));gap:10px}
+.opt{padding:6px;border:2px solid var(--line);border-radius:10px;background:var(--bg);height:auto}
+.opt.sel{border-color:var(--acc);background:var(--accbg)}.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.bad{border-color:var(--warn);background:var(--badbg)}
+@media(max-width:700px){.opts{grid-template-columns:1fr}}
+/* equations */
+.eqs{display:flex;flex-direction:column;gap:10px;font-size:clamp(22px,3.4vw,30px);font-weight:600;margin:6px 0 18px}
+.eqs div{padding:6px 14px;border-left:4px solid var(--line)}
+.ask{font-size:20px;margin-bottom:12px}.ask b{color:var(--acc)}
+.nums{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:640px}
+.nums button{padding:0;font-weight:600}.nums button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+.nums button.ok{background:var(--ok);color:#fff}.nums button.bad{background:var(--warn);color:#fff}
+@media(max-width:520px){.nums{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* latin */
+.lsw{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;align-items:start}
+.lsg{display:grid;grid-template-columns:repeat(5,1fr);border:2px solid var(--ink);border-radius:6px;overflow:hidden;aspect-ratio:1;max-width:360px}
+.lsg button{border:0;border-radius:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:clamp(22px,5vw,30px);font-weight:600;padding:0;aspect-ratio:1;background:var(--bg)}
+.lsg button:nth-child(5n){border-right:0}.lsg button:nth-child(n+21){border-bottom:0}
+.lsg .q{background:var(--accbg);color:var(--acc);box-shadow:inset 0 0 0 3px var(--acc)}
+.lsg .sc{color:var(--mute);font-weight:400;font-size:18px}
+.lsg .hl{background:light-dark(#fff3c4,#3b3214)}.lsg .dp{background:light-dark(#e6ecff,#1f2a4d)}
+.lets{display:flex;gap:10px;flex-wrap:wrap}.lets button{width:58px;height:58px;font-size:24px;font-weight:700;padding:0}
+.lets button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}.lets button.ok{background:var(--ok);color:#fff}.lets button.bad{background:var(--warn);color:#fff}
+.steps{margin:10px 0 0;padding-left:22px}.steps li{margin:4px 0}
+@media(max-width:700px){.lsw{grid-template-columns:1fr}}
+/* GA */
+.gaw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.passage{border:1px solid var(--line);border-radius:12px;padding:18px 20px;max-height:calc(100vh - 220px);overflow:auto;position:sticky;top:120px}
+.passage p{margin:0 0 .8em}.passage .data{font-size:20px;font-weight:600}
+.dt{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}.dt th,.dt td{border:1px solid var(--line);padding:7px 10px;text-align:left}.dt th{background:var(--panel)}
+.gq{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.gq h4{margin:0 0 10px;font-size:16px;line-height:1.35}
+.gq label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.gq label:hover{background:var(--panel)}.gq input{min-height:0;margin-top:5px;accent-color:var(--acc)}
+.gq label.ok{background:var(--okbg);border-color:var(--ok)}.gq label.bad{background:var(--badbg);border-color:var(--warn)}
+@media(max-width:860px){.gaw{grid-template-columns:1fr}.passage{position:static;max-height:none}}
+/* results */
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0}
+.big{font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1}
+.tbl{border-collapse:collapse;width:100%;font-size:15px}.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}.tbl td.n,.tbl th.n{text-align:right}
+.rv details{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 14px}
+.rv summary{cursor:pointer;padding:12px 0;display:flex;gap:10px;align-items:center;min-height:44px}
+.rv summary b{min-width:52px}.exp{background:var(--panel);border-radius:8px;padding:12px 14px;margin:12px 0}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+.mdl{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.mdl>div{background:var(--bg);border-radius:14px;padding:22px;max-width:460px;width:100%;border:1px solid var(--line)}
+.mdl .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+@media(max-width:600px){.tbl{font-size:13px}.seq{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}}
+
+.lsg button:disabled,.opt:disabled,.nums button:disabled,.lets button:disabled,.gq input:disabled{opacity:1;cursor:default}
+.lsg button:disabled:not(.q){color:var(--ink)}
+</style>
+<script>
+{
+// ===== Seeded RNG =====
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return (h>>>0)}
+function makeRng(seed){let a=typeof seed==='number'?seed>>>0:hashStr(String(seed));return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
+function shuffle(r,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const LET='ABCDE';
+
+// ===== LATIN SQUARES (5x5, A–E) =====
+function randomLatin(r){
+  const g=new Array(25).fill(-1);
+  function fill(i){if(i===25)return true;const row=(i/5)|0,col=i%5;
+    for(const v of shuffle(r,[0,1,2,3,4])){let ok=true;
+      for(let k=0;k<5;k++){if(g[row*5+k]===v||g[k*5+col]===v){ok=false;break}}
+      if(ok){g[i]=v;if(fill(i+1))return true;g[i]=-1}}
+    return false}
+  fill(0);return g}
+const cellName=i=>`row ${((i/5)|0)+1}, col ${i%5+1}`;
+// singles solver that records steps + dependencies; returns needed steps to reach target or null
+function lsSolve(givens,target){
+  const g=givens.slice(),step=new Array(25).fill(null),steps=[];
+  const rowOf=i=>(i/5)|0,colOf=i=>i%5;
+  const findIn=(cells,v)=>cells.find(c=>g[c]===v);
+  const rowCells=r=>[0,1,2,3,4].map(k=>r*5+k),colCells=c=>[0,1,2,3,4].map(k=>k*5+c);
+  function cand(i){const s=[];for(let v=0;v<5;v++){if(rowCells(rowOf(i)).some(c=>g[c]===v))continue;if(colCells(colOf(i)).some(c=>g[c]===v))continue;s.push(v)}return s}
+  let guard=0;
+  while(g[target]<0&&guard++<30){
+    let found=null;
+    // naked singles
+    for(let i=0;i<25&&!found;i++){if(g[i]>=0)continue;const cs=cand(i);if(cs.length===1){
+      const v=cs[0],deps=[];for(let o=0;o<5;o++){if(o===v)continue;deps.push(findIn(rowCells(rowOf(i)),o)??findIn(colCells(colOf(i)),o))}
+      found={cell:i,val:v,type:'naked',deps}}}
+    // hidden singles
+    if(!found){for(let u=0;u<10&&!found;u++){const cells=u<5?rowCells(u):colCells(u-5);
+      for(let v=0;v<5&&!found;v++){if(cells.some(c=>g[c]===v))continue;const spots=cells.filter(c=>g[c]<0&&cand(c).includes(v));
+        if(spots.length===1){const i=spots[0],deps=[];
+          for(const c of cells){if(c===i||g[c]>=0)continue;deps.push(u<5?findIn(colCells(colOf(c)),v):findIn(rowCells(rowOf(c)),v))}
+          for(const c of cells){if(c!==i&&g[c]>=0)deps.push(c)}
+          found={cell:i,val:v,type:'hidden',unit:u<5?'row '+(u+1):'column '+(u-4),deps}}}}}
+    if(!found)return null;
+    g[found.cell]=found.val;step[found.cell]=found;steps.push(found)}
+  if(g[target]<0)return null;
+  const need=new Set(),st=[target];
+  while(st.length){const c=st.pop();if(step[c]&&!need.has(c)){need.add(c);for(const d of step[c].deps)if(d!=null)st.push(d)}}
+  return steps.filter(s=>need.has(s.cell))}
+function lsExplain(s,g0){
+  const L=v=>LET[v];
+  if(s.type==='naked'){
+    const rowL=[],colL=[];const r=(s.cell/5)|0,c=s.cell%5;
+    for(const d of s.deps){if(((d/5)|0)===r)rowL.push(d);else colL.push(d)}
+    return `${cellName(s.cell)} = <b>${L(s.val)}</b>: the only letter not already in row ${r+1} or column ${c+1}.`}
+  return `${cellName(s.cell)} = <b>${L(s.val)}</b>: in ${s.unit}, ${L(s.val)} cannot go anywhere else (each other empty cell already sees a ${L(s.val)} in its ${s.unit.startsWith('row')?'column':'row'}).`}
+const LS_BANDS={easy:[1,1],medium:[2,3],hard:[4,9]};
+function genLatin(r,level){
+  const band=LS_BANDS[level]||LS_BANDS.medium;
+  for(let tries=0;tries<80;tries++){
+    const sol=randomLatin(r),target=ri(r,0,24);
+    const g=sol.slice();g[target]=-1;
+    const order=shuffle(r,[...Array(25).keys()].filter(i=>i!==target));
+    const snaps=[];
+    for(const i of order){const keep=g[i];g[i]=-1;const st=lsSolve(g,target);
+      if(!st){g[i]=keep;continue}
+      const giv=g.filter(x=>x>=0).length;
+      if(st.length>=band[0]&&st.length<=band[1]&&giv>=8&&giv<=15)snaps.push({g:g.slice(),steps:st})}
+    if(snaps.length){const s=snaps[Math.floor(r()*snaps.length)];
+      return {type:'LS',level,grid:s.g,target,answer:sol[target],sol,steps:s.steps}}}
+  return null}
+
+// ===== MATHEMATICAL EQUATIONS (letters = whole numbers 1–20) =====
+const ME_TPL=[
+  {n:1,f:(x,k)=>x+k,show:(X,k,m)=>`${X} + ${k} = ${m}`,k:[1,15]},
+  {n:1,f:(x,k)=>k+x,show:(X,k,m)=>`${k} + ${X} = ${m}`,k:[2,15]},
+  {n:1,f:(x,k)=>x-k,show:(X,k,m)=>`${X} − ${k} = ${m}`,k:[1,10],ok:m=>m>0},
+  {n:1,f:(x,k)=>k-x,show:(X,k,m)=>`${k} − ${X} = ${m}`,k:[21,30],ok:m=>m>0},
+  {n:1,f:(x,k)=>k*x,show:(X,k,m)=>`${k} × ${X} = ${m}`,k:[2,6]},
+  {n:1,f:(x,k)=>k*x-1,show:(X,k,m)=>`${k} × ${X} − 1 = ${m}`,k:[2,5]},
+  {n:2,f:(x,y)=>x+y,show:(X,Y,m)=>`${X} + ${Y} = ${m}`},
+  {n:2,f:(x,y)=>x-y,show:(X,Y,m)=>`${X} − ${Y} = ${m}`,ok:m=>m>0},
+  {n:2,f:(x,y)=>x*y,show:(X,Y,m)=>`${X} × ${Y} = ${m}`,ok:m=>m<=120},
+  {n:2,rel:true,f:(x,y,k)=>k*x===y,show:(X,Y,k)=>`${k} × ${X} = ${Y}`,k:[2,5]},
+  {n:2,rel:true,f:(x,y,k)=>x-k===y,show:(X,Y,k)=>`${X} − ${k} = ${Y}`,k:[1,9]},
+  {n:2,rel:true,f:(x,y,k)=>k-x===y,show:(X,Y,k)=>`${k} − ${X} = ${Y}`,k:[10,25]},
+  {n:2,rel:true,f:(x,y,k)=>x+k===y,show:(X,Y,k)=>`${X} + ${k} = ${Y}`,k:[1,9]},
+  {n:3,f:(x,y,z)=>x+y-z,show:(X,Y,Z,m)=>`${X} + ${Y} − ${Z} = ${m}`,ok:m=>m>0},
+  {n:3,f:(x,y,z)=>x+y+z,show:(X,Y,Z,m)=>`${X} + ${Y} + ${Z} = ${m}`},
+  {n:3,f:(x,y,z)=>x*y-z,show:(X,Y,Z,m)=>`${X} × ${Y} − ${Z} = ${m}`,ok:m=>m>0&&m<=150},
+];
+function meMakeEq(r,vals,letters,tplIdxs){
+  const t=ME_TPL[pick(r,tplIdxs)];
+  const vs=shuffle(r,letters).slice(0,t.n);if(vs.length<t.n)return null;
+  const x=vs.map(l=>vals[l]);
+  if(t.rel){const k=ri(r,t.k[0],t.k[1]);if(!t.f(x[0],x[1],k))return null;
+    return {vars:vs,check:a=>t.f(a[vs[0]],a[vs[1]],k),text:t.show(vs[0],vs[1],k)}}
+  if(t.n===1){const k=ri(r,t.k[0],t.k[1]);const m=t.f(x[0],k);if(t.ok&&!t.ok(m))return null;
+    return {vars:vs,check:a=>t.f(a[vs[0]],k)===m,text:t.show(vs[0],k,m)}}
+  const m=t.f(...x);if(t.ok&&!t.ok(m))return null;
+  return {vars:vs,check:a=>t.f(...vs.map(l=>a[l]))===m,text:t.show(...vs,m)}}
+function meSolutions(eqs,letters,limit){
+  const sols=[],a={};
+  (function rec(i){if(sols.length>limit)return;
+    if(i===letters.length){if(eqs.every(e=>e.check(a)))sols.push({...a});return}
+    for(let v=1;v<=20;v++){a[letters[i]]=v;
+      // prune: equations fully assigned
+      let bad=false;for(const e of eqs){if(e.vars.every(l=>letters.indexOf(l)<=i)&&!e.check(a)){bad=true;break}}
+      if(!bad)rec(i+1)}
+    delete a[letters[i]]})(0);
+  return sols}
+function genEquation(r,level){
+  const nL={easy:2,medium:3,hard:4}[level]||3;
+  for(let tries=0;tries<400;tries++){
+    const letters=['A','B','C','D'].slice(0,nL);const vals={};letters.forEach(l=>vals[l]=ri(r,1,20));
+    const single=[0,1,2,3,4,5],multi=[6,7,8,9,10,11,12].concat(nL>=3?[13,14,15]:[]);
+    const eqs=[];let ok=true;
+    const nE=nL;
+    for(let e=0;e<nE;e++){let eq=null;
+      for(let t=0;t<30&&!eq;t++){
+        const pool=(level==='easy'&&e===0)?single:(level==='hard'?multi:(e===0?single:multi.concat(single.slice(0,2))));
+        eq=meMakeEq(r,vals,letters,pool);if(eq&&eqs.some(q=>q.text===eq.text))eq=null}
+      if(!eq){ok=false;break}eqs.push(eq)}
+    if(!ok)continue;
+    if(!letters.every(l=>eqs.some(e=>e.vars.includes(l))))continue;
+    const sols=meSolutions(eqs,letters,2);if(sols.length!==1)continue;
+    // target: for hard prefer a letter not found by a single-unknown equation
+    const target=pick(r,letters);
+    return {type:'ME',level,eqs:shuffle(r,eqs).map(e=>e.text),target,answer:vals[target],vals,expl:meExplain(eqs,letters,vals)}}
+  return null}
+function meExplain(eqs,letters,vals){
+  const known={},lines=[];let guard=0;
+  while(Object.keys(known).length<letters.length&&guard++<10){
+    let prog=false;
+    for(const e of eqs){const un=e.vars.filter(l=>!(l in known));
+      if(un.length===1){const l=un[0];known[l]=vals[l];lines.push(`From <b>${e.text}</b> → ${l} = ${vals[l]}`);prog=true}}
+    if(!prog){const unk=e=>e.vars.filter(l=>!(l in known));let done=false;
+      for(let i=0;i<eqs.length&&!done;i++)for(let j=i+1;j<eqs.length&&!done;j++){
+        const u=[...new Set([...unk(eqs[i]),...unk(eqs[j])])];
+        if(u.length===2&&unk(eqs[i]).length&&unk(eqs[j]).length){
+          lines.push(`No single-unknown equation left. Take <b>${eqs[i].text}</b> and <b>${eqs[j].text}</b> together (substitute one into the other, or add/subtract them) → ${u.map(l=>l+' = '+vals[l]).join(', ')}`);
+          u.forEach(l=>known[l]=vals[l]);done=true}}
+      if(!done){const rest=letters.filter(l=>!(l in known));
+        lines.push(`Combine the remaining equations (${eqs.filter(e=>unk(e).length).map(e=>'<b>'+e.text+'</b>').join(', ')}): substitute step by step → ${rest.map(l=>l+' = '+vals[l]).join(', ')}`);
+        rest.forEach(l=>known[l]=vals[l])}}}
+  lines.push(`Check: every equation holds with ${letters.map(l=>l+' = '+vals[l]).join(', ')}.`);
+  return lines}
+
+// ===== FIGURE SEQUENCES (4×4 matrices, choose matrix 5 and 6) =====
+const FS_N=4,COLORS=['#ffffff','#9aa0a8','#1d2024'],CNAMES=['white','grey','black'];
+const RING=(()=>{const p=[];for(let c=0;c<4;c++)p.push([0,c]);for(let rr=1;rr<4;rr++)p.push([rr,3]);for(let c=2;c>=0;c--)p.push([3,c]);for(let rr=2;rr>=1;rr--)p.push([rr,0]);return p})();
+function fsPos(o,t){
+  if(o.move==='static')return o.start;
+  if(o.move==='ring'){const i=((o.ringStart+o.dir*o.step*t)%12+12)%12;return RING[i]}
+  // line with bounce
+  let [rr,cc]=o.start,[dr,dc]=o.d;
+  for(let s=0;s<t*o.step;s++){let nr=rr+dr,nc=cc+dc;
+    if(nr<0||nr>3){dr=-dr;nr=rr+dr}if(nc<0||nc>3){dc=-dc;nc=cc+dc}rr=nr;cc=nc}
+  return [rr,cc]}
+function fsState(o,t){return {shape:o.shape,pos:fsPos(o,t),col:((o.col0+o.dcol*t)%3+3)%3,rot:((o.rot0+o.drot*t)%4+4)%4}}
+function fsFrame(objs,t){return objs.map(o=>fsState(o,t))}
+const fsKey=f=>f.map(s=>`${s.shape}${s.pos}${s.col}${s.rot}`).sort().join('|');
+function fsCollides(f){const k=f.map(s=>s.pos.join());return new Set(k).size!==k.length}
+function fsRuleText(o){
+  const nm=`${o.shape==='tri'?'Triangle':o.shape==='circle'?'Circle':'Square'}`;
+  const parts=[];
+  if(o.move==='static')parts.push('stays in place');
+  else if(o.move==='ring')parts.push(`moves ${o.step} cell${o.step>1?'s':''} ${o.dir>0?'clockwise':'counter-clockwise'} around the outer ring`);
+  else{const dn={'-1,0':'up','1,0':'down','0,-1':'left','0,1':'right','-1,-1':'up-left','-1,1':'up-right','1,-1':'down-left','1,1':'down-right'}[o.d.join()];
+    parts.push(`moves ${o.step} cell${o.step>1?'s':''} ${dn} per step and bounces back at the edge`)}
+  if(o.dcol)parts.push(`colour steps ${o.dcol>0?'white→grey→black→white':'black→grey→white→black'}`);
+  else parts.push(`colour stays ${CNAMES[o.col0]}`);
+  if(o.shape==='tri')parts.push(o.drot?`turns a quarter ${o.drot>0?'clockwise':'counter-clockwise'} each step`:'keeps its direction');
+  return `${nm}: ${parts.join('; ')}.`}
+function genFigure(r,level){
+  const nObj={easy:1,medium:2,hard:3}[level]||2;
+  for(let tries=0;tries<300;tries++){
+    const shapes=shuffle(r,['circle','square','tri']).slice(0,nObj);
+    const objs=shapes.map(shape=>{
+      const mv=level==='easy'?pick(r,['line','ring']):pick(r,['line','ring','line','static']);
+      const o={shape,move:mv,step:1,col0:ri(r,0,2),dcol:0,rot0:ri(r,0,3),drot:0};
+      if(mv==='ring'){o.ringStart=ri(r,0,11);o.dir=pick(r,[1,-1]);o.start=RING[o.ringStart];if(level==='hard'&&r()<.4)o.step=2}
+      else{o.start=[ri(r,0,3),ri(r,0,3)];o.d=level==='easy'?pick(r,[[0,1],[0,-1],[1,0],[-1,0]]):pick(r,[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]])}
+      const extra=level==='easy'?r()<.5:r()<.8;
+      if(extra){if(shape==='tri'&&r()<.6)o.drot=pick(r,[1,-1]);else o.dcol=pick(r,[1,-1])}
+      if(level==='hard'&&r()<.5){o.dcol=o.dcol||pick(r,[1,-1]);if(shape==='tri')o.drot=o.drot||pick(r,[1,-1])}
+      return o});
+    if(objs.every(o=>o.move==='static'&&!o.dcol&&!o.drot))continue;
+    const frames=[0,1,2,3,4,5].map(t=>fsFrame(objs,t));
+    if(frames.some(fsCollides))continue;
+    if(new Set(frames.slice(0,4).map(fsKey)).size<3)continue;
+    const opt5=fsDistract(r,objs,4,frames[4]),opt6=fsDistract(r,objs,5,frames[5]);
+    if(!opt5||!opt6)continue;
+    return {type:'FS',level,frames:frames.slice(0,4),opts:[opt5.opts,opt6.opts],answer:[opt5.ans,opt6.ans],rules:objs.map(fsRuleText)}}
+  return null}
+function fsDistract(r,objs,t,correct){
+  const seen=new Set([fsKey(correct)]),out=[];
+  for(let k=0;k<60&&out.length<2;k++){
+    const f=correct.map(s=>({...s,pos:s.pos.slice()}));const i=ri(r,0,f.length-1),s=f[i],o=objs[i];
+    const mode=pick(r,['pos','pos','col','rot','prev']);
+    if(mode==='prev'){const p=fsState(o,t-1);s.pos=p.pos}
+    else if(mode==='pos'){const alt=o.move==='ring'?RING[((RING.findIndex(p=>p.join()===s.pos.join())-o.dir)%12+12)%12+0]:[s.pos[0]+pick(r,[-1,0,1]),s.pos[1]+pick(r,[-1,0,1])];
+      if(o.move==='line'&&r()<.5){const p=fsPos(o,t-1);s.pos=[p[0]+o.d[0]*o.step,p[1]+o.d[1]*o.step];if(s.pos[0]<0||s.pos[0]>3||s.pos[1]<0||s.pos[1]>3)s.pos=[p[0]-o.d[0],p[1]-o.d[1]]}else s.pos=alt}
+    else if(mode==='col')s.col=(s.col+pick(r,[1,2]))%3;
+    else{if(s.shape!=='tri')continue;s.rot=(s.rot+pick(r,[1,2,3]))%4}
+    if(s.pos[0]<0||s.pos[0]>3||s.pos[1]<0||s.pos[1]>3)continue;
+    if(fsCollides(f))continue;const key=fsKey(f);if(seen.has(key))continue;seen.add(key);out.push(f)}
+  if(out.length<2)return null;
+  const opts=shuffle(r,[correct,...out]);return {opts,ans:opts.indexOf(correct)}}
+function fsSvg(frame,size){
+  const s=size||132,c=s/4;let h=`<svg viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" class="mx" role="img" aria-label="matrix">`;
+  h+=`<rect x="0.5" y="0.5" width="${s-1}" height="${s-1}" class="mxbg"/>`;
+  for(let i=1;i<4;i++)h+=`<line x1="${i*c}" y1="0" x2="${i*c}" y2="${s}" class="mxl"/><line x1="0" y1="${i*c}" x2="${s}" y2="${i*c}" class="mxl"/>`;
+  for(const st of frame){const cx=st.pos[1]*c+c/2,cy=st.pos[0]*c+c/2,R=c*.32,fill=COLORS[st.col];
+    const a=`fill="${fill}" stroke="#1d2024" stroke-width="1.6"`;
+    if(st.shape==='circle')h+=`<circle cx="${cx}" cy="${cy}" r="${R}" ${a}/>`;
+    else if(st.shape==='square')h+=`<rect x="${cx-R*.9}" y="${cy-R*.9}" width="${R*1.8}" height="${R*1.8}" ${a}/>`;
+    else h+=`<polygon points="${cx},${cy-R*1.05} ${cx+R},${cy+R*.8} ${cx-R},${cy+R*.8}" transform="rotate(${st.rot*90} ${cx} ${cy})" ${a}/>`}
+  return h+'</svg>'}
+
+// ===== GENERAL ACADEMIC: randomized passage templates =====
+const fmt=n=>{if(typeof n!=='number')return String(n);const v=Math.round(n*1000)/1000;return v.toLocaleString('en-US',{maximumFractionDigits:3})};
+function mcq(r,q,correct,distr,exp){
+  const c=String(correct),seen=new Set([c]),opts=[c];
+  for(const d of distr){const s=String(d);if(!seen.has(s)&&opts.length<4){seen.add(s);opts.push(s)}}
+  const m=c.match(/\d[\d,]*(\.\d+)?/);
+  if(m){const v=parseFloat(m[0].replace(/,/g,''));
+    for(const x of [v*2,v/2,v+1,v-1,v*1.5,v+2,v*3,v+10,v-2,v*4]){if(opts.length>=4)break;if(x<=0&&v>0)continue;
+      const s=c.slice(0,m.index)+fmt(x)+c.slice(m.index+m[0].length);if(!seen.has(s)){seen.add(s);opts.push(s)}}}
+  let k=2;while(opts.length<4){const s=c+' ('+k+')';if(!seen.has(s)){seen.add(s);opts.push(s)}k++}
+  const sh=shuffle(r,opts);return {q,opts:sh,ans:sh.indexOf(c),exp}}
+const N=fmt;
+const tbl=(rows,head)=>`<table class="dt"><thead><tr><th>${head[0]}</th><th>${head[1]}</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
+const frac=(a,b)=>{const g=(x,y)=>y?g(y,x%y):x;const d=g(a,b);return b/d===1?`${a/d}`:`${a/d}/${b/d}`};
+
+const GA_TPL=[
+// 1 EOQ
+{id:'eoq',area:'Business administration',build(r){
+  let D,S,H,Q,n;for(;;){Q=pick(r,[100,150,200,250,300,400]);H=pick(r,[2,4,5,8,10]);n=pick(r,[4,5,8,10,12,20]);D=n*Q;S=Q*H/(2*n);if(Number.isInteger(S)&&S>=5)break}
+  const html=`<p>A laboratory distributor decides how many units to purchase in each order. Annual demand D is known, constant and spread evenly over the year. Each delivery arrives at once when stock reaches zero, so inventory falls linearly from Q to zero and averages Q/2.</p><p>Every order incurs a fixed cost S, independent of its size. The annual holding cost H applies to each unit of average inventory. The unit purchase price does not depend on order size; there are no discounts or shortages.</p><p>Annual ordering cost = (D/Q) × S. Annual holding cost = (Q/2) × H. Total relevant cost C(Q) = DS/Q + HQ/2. The optimal order quantity is Q* = √(2DS/H). At Q*, annual ordering and holding costs are equal.</p>`+tbl([['Annual demand D',`${N(D)} units/year`],['Fixed ordering cost S',`${S} currency units/order`],['Holding cost H',`${H} currency units/unit/year`]],['Input','Value'])+`<p>Each question uses the base data unless it describes a change.</p>`;
+  const qs=[
+   mcq(r,'What is the optimal order quantity Q*?',`${Q} units`,[`${Q*2} units`,`${Q/2} units`,`${Math.round(Math.sqrt(D*S/H))} units`],`Q* = √(2·${D}·${S}/${H}) = √${2*D*S/H} = ${Q}.`),
+   mcq(r,'How many orders per year does the base model require at Q*?',`${n}`,[`${n*2}`,`${n/2}`,`${Q/n}`],`Orders = D/Q* = ${D}/${Q} = ${n}.`),
+   mcq(r,'What is the annual ordering cost at Q*?',`${n*S} currency units`,[`${n*S*2} currency units`,`${S} currency units`,`${Q*H} currency units`],`(D/Q*)·S = ${n}·${S} = ${n*S}. It equals the holding cost (Q*/2)·H = ${Q/2}·${H} = ${Q*H/2}.`),
+   mcq(r,'What is the average inventory when ordering Q* each time?',`${Q/2} units`,[`${Q} units`,`${Q*2} units`,`${Q/4} units`],'Inventory falls linearly from Q* to 0, so the average is Q*/2.'),
+   mcq(r,'If annual demand becomes nine times the base demand and other inputs stay fixed, what happens to Q*?','It triples',['It becomes nine times larger','It becomes one third','It stays the same'],'Q* ∝ √D, and √9 = 3.'),
+   mcq(r,'If H becomes four times its base value and other inputs stay fixed, what happens to Q*?','It halves',['It quadruples','It doubles','It falls to one quarter'],'Q* ∝ 1/√H, and 1/√4 = 1/2.'),
+   mcq(r,'At Q*, how do annual ordering costs and annual holding costs compare?','They are equal',['Ordering costs are twice holding costs','Holding costs are twice ordering costs','It depends on the unit price'],'The text states that at Q* the two cost components are equal (this is where C(Q) is minimal).'),
+   mcq(r,'Why is the unit purchase cost excluded from C(Q)?','With constant demand and price it does not depend on Q',['It is included in H','It is always zero','Purchases are paid by the customer'],'Annual purchase cost = D × price, which is the same whatever Q is chosen, so it cannot change the optimum.')];
+  return {title:'Optimal order quantity',html,qs}}},
+// 2 Hydrostatics
+{id:'hydro',area:'Engineering',build(r){
+  const h=pick(r,[20,30,40,50]),V=pick(r,[2,3,4,5]),rb=pick(r,[400,600,700,800]),p=pick(r,[2,3,4]),bv=pick(r,[6,8,10,12]),bd=pick(r,[10,30]),p2=p+pick(r,[1,2]);
+  const html=`<p>A marine engineering team studies a tank, a submerged instrument and a water pump. Treat water as incompressible with density ρ = 1,000 kg/m³ and use g = 10 m/s². Surface atmospheric pressure is p₀ = 100,000 Pa = 1 bar.</p><p>At depth h, absolute pressure is p = p₀ + ρgh; gauge pressure is p − p₀. Pressure depends on depth and fluid density, not on the vessel's shape. With these values, gauge pressure rises by 1 bar per 10 m.</p><p>The buoyant force equals the weight of displaced water: F_B = ρgV. A body floating without support has buoyancy equal to its weight mg. An object less dense than water floats; its submerged fraction is its density divided by water density.</p>`+tbl([['Instrument depth',`${h} m`],['Fully submerged, neutrally buoyant instrument volume',`${V} m³`],['Floating block density',`${rb} kg/m³`],['Pump delivery gauge pressure',`${p} bar`]],['Quantity','Value'])+`<p>For the pump, source and receiving tank are open to the atmosphere; ignore friction and flow speed. For a sealed air bubble assume fixed temperature and pV = constant using absolute pressure.</p>`;
+  const qs=[
+   mcq(r,'What is the buoyant force on the fully submerged instrument?',`${V*10} kN`,[`${V} kN`,`${V*100} kN`,`${V*10} N`],`F_B = ρgV = 1000·10·${V} = ${V*10000} N = ${V*10} kN.`),
+   mcq(r,'What is the mass of the neutrally buoyant instrument?',`${V*1000} kg`,[`${V*100} kg`,`${V*10000} kg`,`${V} kg`],`Neutral buoyancy: mg = ρgV → m = ρV = ${V*1000} kg.`),
+   mcq(r,'What is the absolute pressure at the instrument depth?',`${1+h/10} bar`,[`${h/10} bar`,`${2+h/10} bar`,`${h} bar`],`Gauge = ${h}/10 = ${h/10} bar; absolute = 1 + ${h/10} = ${1+h/10} bar.`),
+   mcq(r,`An air bubble has volume ${bv} cm³ at the surface. What is its volume at ${bd} m depth?`,`${N(bv/(1+bd/10))} cm³`,[`${N(bv*(1+bd/10))} cm³`,`${N(bv/(bd/10))} cm³`,`${bv} cm³`],`Absolute pressure goes from 1 bar to ${1+bd/10} bar, so V = ${bv}/${1+bd/10}.`),
+   mcq(r,'Two points at the same depth lie in differently shaped vessels of water with the same surface pressure. How do their pressures compare?','They are equal',['The wider vessel has higher pressure','The narrower vessel has higher pressure','It depends on the total water volume'],'Pressure depends only on depth, density and surface pressure.'),
+   mcq(r,'An object of volume V has a mass greater than 1,000 × V kg. What happens when it is released in the tank?','It sinks',['It floats partly submerged','It stays suspended','It rises to the surface'],'Its density exceeds 1,000 kg/m³, so its weight exceeds the maximum buoyant force.'),
+   mcq(r,`If the pump delivery gauge pressure is increased to ${p2} bar, what is the maximum ideal delivery height?`,`${p2*10} m`,[`${p2} m`,`${(p2+1)*10} m`,`${p*10} m`],`Each bar of gauge pressure supports 10 m of water: ${p2}·10 = ${p2*10} m.`),
+   mcq(r,'What fraction of the floating block is submerged?',`${rb/10}%`,[`${100-rb/10}%`,'100%','50%'],`Fraction = ${rb}/1000 = ${rb/1000}.`)];
+  return {title:'Hydrostatics',html,qs}}},
+// 3 Vectors
+{id:'vec',area:'Mathematics',build(r){
+  const A=pick(r,[[6,8,0],[3,4,0],[2,3,6],[1,2,2],[4,4,7],[2,6,9]]),Bz=pick(r,[2,3,4,5]),b=[0,0,Bz],c=[pick(r,[1,2]),0,0];
+  const len=v=>Math.round(Math.sqrt(v[0]**2+v[1]**2+v[2]**2)*1000)/1000;
+  const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];const vs=v=>`(${v.join(', ')})`;
+  const vol=Math.abs(dot(cross(A,b),c));
+  const html=`<p>An engineering team describes displacements with three-dimensional vectors. Components add or subtract separately; multiplying by a scalar multiplies each component.</p><p>For a = (a₁, a₂, a₃), its length is |a| = √(a₁² + a₂² + a₃²). The dot product is a · b = a₁b₁ + a₂b₂ + a₃b₃ = |a||b| cos θ; two non-zero vectors with zero dot product are perpendicular.</p><p>The cross product a × b = (a₂b₃ − a₃b₂, a₃b₁ − a₁b₃, a₁b₂ − a₂b₁) has a length equal to the area of the parallelogram spanned by a and b. The absolute triple product |(a × b) · c| equals the volume of the parallelepiped spanned by the three vectors. All components are in metres.</p>`+tbl([['a',vs(A)],['b',vs(b)],['c',vs(c)]],['Vector','Components']);
+  const twoAmb=A.map((x,i)=>2*x-b[i]),apc=A.map((x,i)=>x+2*c[i]);
+  const qs=[
+   mcq(r,'What is 2a − b?',vs(twoAmb),[vs(A.map((x,i)=>2*x+b[i])),vs(A.map((x,i)=>2*(x-b[i]))),vs(A.map((x,i)=>x-b[i]))],'Double each component of a, then subtract b component-wise.'),
+   mcq(r,'What is the length of a?',`${len(A)} m`,[`${A[0]+A[1]+A[2]} m`,`${A[0]**2+A[1]**2+A[2]**2} m`,`${len(A)+1} m`],`√(${A.map(x=>x+'²').join(' + ')}) = √${A[0]**2+A[1]**2+A[2]**2} = ${len(A)}.`),
+   mcq(r,'What is the dot product a · c?',`${dot(A,c)} m²`,[`${dot(A,c)+A[1]} m²`,`${A[0]+c[0]} m²`,'0 m²'],`a · c = ${A[0]}·${c[0]} + ${A[1]}·0 + ${A[2]}·0 = ${dot(A,c)}.`),
+   mcq(r,'What is a + 2c?',vs(apc),[vs(A.map((x,i)=>2*x+c[i])),vs(A.map((x,i)=>x+c[i])),vs([A[0],A[1]+2*c[0],A[2]])],'Add 2c = ('+2*c[0]+', 0, 0) component-wise.'),
+   mcq(r,'What is the length of b?',`${Bz} m`,[`${Bz**2} m`,'0 m',`${Bz*2} m`],`|b| = √(0 + 0 + ${Bz}²) = ${Bz}.`),
+   mcq(r,'What volume is spanned by a, b and c?',`${vol} m³`,[`${vol*2} m³`,`${dot(A,c)} m³`,`${len(cross(A,b))} m³`],`a × b = ${vs(cross(A,b))}; dotted with c gives ${dot(cross(A,b),c)}; absolute value ${vol}.`),
+   mcq(r,'Are b and c perpendicular?','Yes, their dot product is 0',['No, their dot product is positive','No, they have different lengths','Only if a is the zero vector'],'b · c = 0·'+c[0]+' + 0 + '+Bz+'·0 = 0.')];
+  return {title:'Vector calculations',html,qs}}},
+// 4 Interest
+{id:'fin',area:'Economics',build(r){
+  const P=pick(r,[1000,2000,5000,10000]),i=pick(r,[5,10,20]),n=pick(r,[3,4,5]);const g=1+i/100;
+  const html=`<p>A savings bank offers two products. With <b>simple interest</b>, interest each year is a fixed share i of the original principal P, so after n years the balance is P(1 + n·i). With <b>compound interest</b>, interest is added to the balance at each year-end and earns interest itself, so the balance is P(1 + i)ⁿ.</p><p>The present value of an amount F due in t years is F/(1 + i)ᵗ. The real interest rate is approximately the nominal rate minus inflation. The "rule of 72" estimates that money doubles after about 72/(interest rate in %) years under compounding.</p>`+tbl([['Principal P',`${N(P)} €`],['Annual interest rate i',`${i}%`],['Horizon n',`${n} years`]],['Item','Value']);
+  const qs=[
+   mcq(r,`Under simple interest, how much total interest is earned over ${n} years?`,`${N(P*i/100*n)} €`,[`${N(P*(g**n-1))} €`,`${N(P*i/100)} €`,`${N(P*(1+i/100*n))} €`],`P·i·n = ${P}·${i/100}·${n}.`),
+   mcq(r,'Under compounding, what is the balance after 2 years?',`${N(P*g*g)} €`,[`${N(P*(1+2*i/100))} €`,`${N(P*g)} €`,`${N(P*g*g*g)} €`],`${P}·${g}² = ${N(P*g*g)}.`),
+   mcq(r,'Under compounding, how much interest is earned in year 2 alone?',`${N(P*g*i/100)} €`,[`${N(P*i/100)} €`,`${N(P*g*g)} €`,`${N(2*P*i/100)} €`],`Year-2 interest = balance after year 1 × i = ${N(P*g)}·${i/100}.`),
+   mcq(r,'Using the rule of 72, roughly how many years does it take to double the money under compounding?',`${72/i} years`,[`${100/i} years`,`${72*i/100} years`,`${N(72/i/2)} years`],`72/${i} = ${72/i}.`),
+   mcq(r,`What is the present value of ${N(P*g)} € due in one year?`,`${N(P)} €`,[`${N(P*g*g)} €`,`${N(P*g*(1-i/100))} €`,`${N(P*g)} €`],`${N(P*g)}/${g} = ${N(P)}.`),
+   mcq(r,`If inflation is ${i}% per year, what is the approximate real interest rate?`,'0%',[`${i}%`,`${2*i}%`,`−${i}%`],'Real ≈ nominal − inflation.'),
+   mcq(r,'For the same P, i and n > 1, which product yields more?','Compound interest',['Simple interest','They yield the same','It depends on the principal'],'Compounding also earns interest on past interest.')];
+  return {title:'Interest and present value',html,qs}}},
+// 5 Kinematics
+{id:'kin',area:'Physics',build(r){
+  const a=pick(r,[2,3,4,5]),t=pick(r,[4,5,6,8,10]),d=pick(r,[4,5,8,10]);const v=a*t;
+  const html=`<p>A test vehicle starts from rest on a straight track. It accelerates uniformly with acceleration a for a time t, then drives at the speed reached, and finally brakes uniformly with deceleration d until it stops.</p><p>For uniform acceleration from rest: v = a·t and distance s = ½·a·t². Average speed during uniform acceleration from rest is v/2. For braking from speed v with constant deceleration d, the stopping time is v/d and the braking distance is v²/(2d).</p>`+tbl([['Acceleration a',`${a} m/s²`],['Acceleration time t',`${t} s`],['Braking deceleration d',`${d} m/s²`]],['Quantity','Value']);
+  const qs=[
+   mcq(r,'What speed does the vehicle reach at the end of the acceleration phase?',`${v} m/s`,[`${v/2} m/s`,`${a+t} m/s`,`${v*2} m/s`],`v = a·t = ${a}·${t}.`),
+   mcq(r,'What distance is covered during the acceleration phase?',`${a*t*t/2} m`,[`${a*t*t} m`,`${v} m`,`${a*t*t/4} m`],`s = ½·${a}·${t}² = ${a*t*t/2} m.`),
+   mcq(r,'What is the average speed during the acceleration phase?',`${v/2} m/s`,[`${v} m/s`,`${v/4} m/s`,`${a} m/s`],'From rest with constant acceleration, average speed = v/2.'),
+   mcq(r,'How long does braking take?',`${N(v/d)} s`,[`${N(v*d)} s`,`${N(v/d/2)} s`,`${N(d/v)} s`],`t = v/d = ${v}/${d}.`),
+   mcq(r,'What is the braking distance?',`${N(v*v/(2*d))} m`,[`${N(v*v/d)} m`,`${N(v/(2*d))} m`,`${N(v*d/2)} m`],`v²/(2d) = ${v*v}/${2*d}.`),
+   mcq(r,'If the cruising speed were doubled with the same deceleration, how would the braking distance change?','It would be four times as long',['It would double','It would stay the same','It would halve'],'Braking distance ∝ v².')];
+  return {title:'Motion on a test track',html,qs}}},
+// 6 Circuits
+{id:'circ',area:'Engineering',build(r){
+  const [R1,R2,Rp]=pick(r,[[3,6,2],[4,12,3],[6,12,4],[10,15,6],[20,30,12],[12,24,8]]);const k=pick(r,[1,2,3]);const U=k*(R1+R2);const I=U/(R1+R2);
+  const html=`<p>In a simple DC circuit, Ohm's law states U = R·I. Resistors in <b>series</b> add: R = R₁ + R₂; the same current flows through each, and the supply voltage divides in proportion to the resistances. Resistors in <b>parallel</b> share the same voltage; their combined resistance is R = R₁R₂/(R₁ + R₂), which is smaller than either. Electrical power is P = U·I = I²R.</p>`+tbl([['Supply voltage U',`${U} V`],['Resistor R₁',`${R1} Ω`],['Resistor R₂',`${R2} Ω`]],['Component','Value']);
+  const qs=[
+   mcq(r,'What is the total resistance when R₁ and R₂ are in series?',`${R1+R2} Ω`,[`${Rp} Ω`,`${R1*R2} Ω`,`${Math.abs(R2-R1)} Ω`],'Series resistances add.'),
+   mcq(r,'What current flows in the series circuit?',`${N(I)} A`,[`${N(U/Rp)} A`,`${N(U/R1)} A`,`${N(U*(R1+R2))} A`],`I = ${U}/${R1+R2}.`),
+   mcq(r,'In the series circuit, what is the voltage across R₁?',`${N(I*R1)} V`,[`${N(I*R2)} V`,`${U} V`,`${N(U/2)} V`],`U₁ = I·R₁ = ${N(I)}·${R1}.`),
+   mcq(r,'What is the combined resistance when R₁ and R₂ are in parallel?',`${Rp} Ω`,[`${R1+R2} Ω`,`${N((R1+R2)/2)} Ω`,`${R1} Ω`],`${R1}·${R2}/(${R1}+${R2}) = ${Rp}.`),
+   mcq(r,'What total power does the series circuit draw?',`${N(U*I)} W`,[`${N(U*U/Rp)} W`,`${N(I*R1)} W`,`${N(U/I)} W`],`P = U·I = ${U}·${N(I)}.`),
+   mcq(r,'If the supply voltage doubles and the resistors are unchanged, what happens to the series current?','It doubles',['It halves','It quadruples','It stays the same'],'I = U/R with R fixed.'),
+   mcq(r,'Which statement about the parallel connection is correct?','Both resistors have the full supply voltage',['Both resistors carry the same current','The combined resistance exceeds R₂','The current through R₂ is larger than through R₁'],`In parallel the voltage is shared; the smaller resistor (${R1} Ω) carries more current.`)];
+  return {title:'Resistor circuits',html,qs}}},
+// 7 Supply & demand
+{id:'mkt',area:'Economics',build(r){
+  let a,b,c,d,P,Q;for(;;){b=pick(r,[2,3,4,5]);d=pick(r,[1,2,3]);P=ri(r,6,20);c=pick(r,[0,10,20]);Q=c+d*P;a=Q+b*P;if(a<=200)break}
+  const Pc=P-pick(r,[2,3,4]),Ph=P+pick(r,[2,3]);
+  const html=`<p>In a competitive market for a regional product, the quantity demanded and the quantity supplied (in thousand units per month) depend on the price P (€):</p><p>Demand: Q<sub>d</sub> = ${a} − ${b}P &nbsp;&nbsp; Supply: Q<sub>s</sub> = ${c?c+' + ':''}${d}P</p><p>The market is in equilibrium when Q<sub>d</sub> = Q<sub>s</sub>. If the price is held below equilibrium (a price ceiling), the gap between demand and supply is a shortage; if it is held above, the gap is a surplus. A rise in consumer income shifts the demand curve to the right.</p>`;
+  const qs=[
+   mcq(r,'What is the equilibrium price?',`${P} €`,[`${P+2} €`,`${P-1} €`,`${N(a/b)} €`],`${a} − ${b}P = ${c} + ${d}P → P = ${a-c}/${b+d} = ${P}.`),
+   mcq(r,'What is the equilibrium quantity?',`${Q} thousand units`,[`${a} thousand units`,`${Q+b} thousand units`,`${N(Q/2)} thousand units`],`Q = ${c} + ${d}·${P} = ${Q}.`),
+   mcq(r,`A price ceiling of ${Pc} € is imposed. How large is the shortage?`,`${(a-b*Pc)-(c+d*Pc)} thousand units`,[`${a-b*Pc} thousand units`,`${c+d*Pc} thousand units`,`${P-Pc} thousand units`],`Q_d = ${a-b*Pc}, Q_s = ${c+d*Pc}; shortage = ${(a-b*Pc)-(c+d*Pc)}.`),
+   mcq(r,`At a price of ${Ph} €, what is the situation?`,`A surplus of ${(c+d*Ph)-(a-b*Ph)} thousand units`,[`A shortage of ${(c+d*Ph)-(a-b*Ph)} thousand units`,'Equilibrium',`A surplus of ${c+d*Ph} thousand units`],`Q_s = ${c+d*Ph} > Q_d = ${a-b*Ph}.`),
+   mcq(r,'Consumer incomes rise and the product is a normal good. What happens to the equilibrium price and quantity?','Both rise',['Price rises, quantity falls','Both fall','Price falls, quantity rises'],'Demand shifts right along an unchanged upward-sloping supply curve.'),
+   mcq(r,'By how much does quantity demanded change when the price rises by 1 €?',`It falls by ${b} thousand units`,[`It rises by ${d} thousand units`,`It falls by ${d} thousand units`,`It falls by ${b+d} thousand units`],`The slope of demand is −${b}.`)];
+  return {title:'Market equilibrium',html,qs}}},
+// 8 Probability
+{id:'prob',area:'Mathematics',build(r){
+  const R=ri(r,3,7),B=ri(r,2,6),n=R+B;
+  const html=`<p>A quality-control box contains ${R} red (defective) and ${B} blue (intact) parts, ${n} in total. Parts are drawn at random. Without replacement, a drawn part is not put back, so later probabilities change; with replacement, each draw is independent.</p><p>For independent events P(A and B) = P(A)·P(B). For dependent events P(A and B) = P(A)·P(B | A). The probability of "at least one" is 1 minus the probability of "none".</p>`;
+  const pbr=frac(R*(R-1),n*(n-1));
+  const qs=[
+   mcq(r,'What is the probability that the first part drawn is red?',frac(R,n),[frac(B,n),frac(R,B),frac(1,R)],`${R} of ${n} parts are red.`),
+   mcq(r,'Without replacement, what is the probability that two draws are both red?',pbr,[frac(R*R,n*n),frac(R,n),frac(R*(R-1),n*n)],`(${R}/${n})·(${R-1}/${n-1}).`),
+   mcq(r,'Without replacement, what is the probability that at least one of two draws is blue?',frac(n*(n-1)-R*(R-1),n*(n-1)),[frac(B*(B-1),n*(n-1)),frac(B,n),frac(n*n-R*R,n*n)],`1 − P(both red) = 1 − ${pbr}.`),
+   mcq(r,'With replacement, what is the probability that two draws are both red?',frac(R*R,n*n),[pbr,frac(2*R,n),frac(R,n)],`(${R}/${n})².`),
+   mcq(r,'Without replacement, given that the first part was red, what is the probability that the second is red?',frac(R-1,n-1),[frac(R,n),frac(R-1,n),frac(R,n-1)],`${R-1} red parts remain among ${n-1}.`),
+   mcq(r,'Which statement about drawing without replacement is correct?','The outcomes of successive draws are dependent',['Successive draws are independent','The probability of red is the same on every draw given the first result','It is impossible to draw two blue parts'],'Removing a part changes the composition of the box.')];
+  return {title:'Sampling from a box',html,qs}}},
+// 9 Statistics
+{id:'stat',area:'Social sciences',build(r){
+  let xs;for(;;){xs=Array.from({length:7},()=>ri(r,2,20));if(xs.reduce((a,b)=>a+b,0)%7===0&&new Set(xs).size>=5)break}
+  const s=xs.slice().sort((a,b)=>a-b),mean=xs.reduce((a,b)=>a+b,0)/7,med=s[3],rng=s[6]-s[0];
+  const html=`<p>A survey team recorded the weekly study hours of seven students:</p><p class="data">${xs.join(', ')}</p><p>The <b>mean</b> is the sum divided by the number of values. The <b>median</b> is the middle value of the sorted data. The <b>range</b> is maximum minus minimum. The standard deviation measures spread around the mean; adding the same constant to every value shifts the mean but leaves the spread unchanged, while multiplying every value by a constant multiplies both by that constant. The median is less sensitive to extreme values than the mean.</p>`;
+  const qs=[
+   mcq(r,'What is the mean number of hours?',`${mean}`,[`${med}`,`${mean+1}`,`${N((s[0]+s[6])/2)}`],`Sum = ${mean*7}; ${mean*7}/7 = ${mean}.`),
+   mcq(r,'What is the median?',`${med}`,[`${xs[3]}`,`${mean}`,`${s[2]}`],`Sorted: ${s.join(', ')}; the 4th value is ${med}.`),
+   mcq(r,'What is the range?',`${rng}`,[`${s[6]}`,`${rng+1}`,`${s[5]-s[1]}`],`${s[6]} − ${s[0]} = ${rng}.`),
+   mcq(r,'Every student studies 2 more hours per week. What happens to the standard deviation?','It stays the same',['It increases by 2','It doubles','It decreases'],'Adding a constant shifts all values equally.'),
+   mcq(r,'All hours are converted to half-hours (each value doubled). What happens to the mean?','It doubles',['It stays the same','It increases by 2','It halves'],'Multiplying every value by 2 multiplies the mean by 2.'),
+   mcq(r,`The largest value (${s[6]}) is replaced by ${s[6]+40}. Which measure stays the same?`,'The median',['The mean','The range','The standard deviation'],'The middle value is unaffected by changing the maximum.')];
+  return {title:'Descriptive statistics',html,qs}}},
+// 10 Decay / growth
+{id:'decay',area:'Natural sciences',build(r){
+  const T=pick(r,[3,5,6,8,12]),N0=pick(r,[800,1600,3200,6400]),dbl=pick(r,[20,30]),B0=pick(r,[100,500]);
+  const html=`<p>A radioactive tracer used in a laboratory decays with a half-life of ${T} hours: after each half-life, half of the remaining nuclei are left. The amount after time t is N(t) = N₀·(1/2)^(t/T).</p><p>A bacterial culture, by contrast, doubles its population every ${dbl} minutes under ideal conditions: B(t) = B₀·2^(t/${dbl}). Both processes are exponential: equal time steps multiply the quantity by the same factor.</p>`+tbl([['Initial tracer amount N₀',`${N0} units`],['Half-life T',`${T} h`],['Initial bacteria B₀',`${B0} cells`],['Doubling time',`${dbl} min`]],['Quantity','Value']);
+  const qs=[
+   mcq(r,`How much tracer remains after ${2*T} hours?`,`${N0/4} units`,[`${N0/2} units`,`${N0/8} units`,`${N0-2*T} units`],`${2*T} h = 2 half-lives → N₀/4.`),
+   mcq(r,`What fraction of the tracer remains after ${3*T} hours?`,'1/8',['1/3','1/6','1/9'],'(1/2)³.'),
+   mcq(r,'After how many hours has the tracer fallen to 1/16 of its initial amount?',`${4*T} h`,[`${16*T} h`,`${8*T} h`,`${2*T} h`],`1/16 = (1/2)⁴ → 4 half-lives.`),
+   mcq(r,`How many bacteria are present after ${3*dbl} minutes?`,`${B0*8} cells`,[`${B0*6} cells`,`${B0*3} cells`,`${B0*9} cells`],`3 doublings: ×8.`),
+   mcq(r,'Roughly how many half-lives are needed until less than 1% of the tracer remains?','7',['3','5','100'],'(1/2)⁶ ≈ 1.6%, (1/2)⁷ ≈ 0.8%.'),
+   mcq(r,'Which statement describes both processes correctly?','In equal time intervals the quantity changes by the same factor',['In equal time intervals the quantity changes by the same amount','Both quantities eventually reach zero','Both grow without limit'],'That is the definition of exponential change.')];
+  return {title:'Exponential decay and growth',html,qs}}},
+// 11 Algorithms
+{id:'algo',area:'Computational sciences',build(r){
+  const k=pick(r,[10,12,16,20]),n=2**k,m=pick(r,[37,45,52,90,100,130]);
+  const bits=Math.ceil(Math.log2(m)),t=pick(r,[2,3,4]);
+  const html=`<p>A software team compares search strategies on a sorted list of n = ${N(n)} records (n = 2^${k}). <b>Linear search</b> checks records one by one; in the worst case it inspects all n records. <b>Binary search</b> compares the key with the middle record and discards the half that cannot contain it; each comparison halves the remaining range, so about log₂(n) halvings reduce the range to a single record.</p><p>An algorithm with two nested loops over the list needs time proportional to n² ("quadratic"). To encode m distinct values in binary, ⌈log₂ m⌉ bits are needed.</p>`;
+  const qs=[
+   mcq(r,'In the worst case, how many records does linear search inspect?',N(n),[`${k}`,N(n/2),N(n*n)],'Worst case: every record.'),
+   mcq(r,'About how many halvings does binary search need to reduce the range to a single record?',`${k}`,[N(n/2),`${2*k}`,`${k*k}`],`log₂(2^${k}) = ${k}.`),
+   mcq(r,'If the list grows to 2n records, how does the number of binary-search halvings change?','It increases by 1',['It doubles','It stays the same','It increases by n'],'log₂(2n) = log₂(n) + 1.'),
+   mcq(r,`A quadratic algorithm takes 1 second for the list. About how long would it take if n grew ${t}-fold?`,`${t*t} seconds`,[`${t} seconds`,`${2**t} seconds`,`${t*t*t} seconds`],`Time ∝ n²: ${t}² = ${t*t}.`),
+   mcq(r,`How many bits are needed to give each of ${m} sensors a distinct binary ID?`,`${bits}`,[`${bits-1}`,`${bits+1}`,`${m}`],`2^${bits-1} = ${2**(bits-1)} < ${m} ≤ 2^${bits} = ${2**bits}.`),
+   mcq(r,'What must be true of the list for binary search to work?','It must be sorted',['It must contain a power-of-two number of records','It must contain no duplicates','It must be stored on disk'],'Discarding half the range relies on order.')];
+  return {title:'Search algorithms',html,qs}}},
+// 12 Chemistry
+{id:'chem',area:'Natural sciences',build(r){
+  const m=pick(r,[4,8,10,20,40]),V=pick(r,[0.5,1,2]),Mm=40;const nmol=m/Mm,c=nmol/V,f=pick(r,[2,4,5,10]);
+  const html=`<p>A chemistry lab prepares sodium hydroxide (NaOH, molar mass 40 g/mol) solutions. The amount of substance is n = m/M. The molar concentration is c = n/V. When a solution is diluted with water, the amount of solute stays constant: c₁V₁ = c₂V₂. NaOH reacts with hydrochloric acid (HCl) in a 1:1 molar ratio.</p>`+tbl([['Mass of NaOH dissolved',`${m} g`],['Final solution volume',`${V} L`]],['Item','Value']);
+  const qs=[
+   mcq(r,'How many moles of NaOH are dissolved?',`${N(nmol)} mol`,[`${N(m*Mm)} mol`,`${N(nmol*2)} mol`,`${N(Mm/m)} mol`],`${m}/40.`),
+   mcq(r,'What is the concentration of the solution?',`${N(c)} mol/L`,[`${N(nmol*V)} mol/L`,`${N(c*2)} mol/L`,`${N(m/V)} mol/L`],`c = ${N(nmol)}/${V}.`),
+   mcq(r,`The solution is diluted to ${f} times its volume. What is the new concentration?`,`${N(c/f)} mol/L`,[`${N(c*f)} mol/L`,`${N(c-f/10)} mol/L`,`${N(c)} mol/L`],'c₂ = c₁/'+f+'.'),
+   mcq(r,'How many moles of HCl are needed to neutralise the whole solution?',`${N(nmol)} mol`,[`${N(nmol*2)} mol`,`${N(nmol/2)} mol`,`${N(c)} mol`],'1:1 ratio.'),
+   mcq(r,`Which mass of NaOH would make 1 L of a ${N(2*c)} mol/L solution?`,`${N(2*c*40)} g`,[`${N(2*c)} g`,`${N(c*40)} g`,`${N(2*c*40/V)} g`],`n = ${N(2*c)} mol → m = n·40.`),
+   mcq(r,'During dilution, which quantity stays constant?','The amount of NaOH in moles',['The concentration','The volume','The ratio of NaOH to water'],'Only water is added.')];
+  return {title:'Solutions and dilution',html,qs}}},
+// 13 Break-even
+{id:'be',area:'Business administration',build(r){
+  const p=pick(r,[20,25,30,40,50]),v=p-pick(r,[5,10]),cm=p-v,BE=pick(r,[1000,2000,3000,4000]),F=BE*cm,q=BE+pick(r,[500,1000]),tp=pick(r,[5000,10000]);
+  const html=`<p>A start-up sells one product. Fixed costs F (rent, salaries) are incurred regardless of output. Each unit has a selling price p and variable cost v. The <b>contribution margin</b> per unit is p − v. Profit = q·(p − v) − F. The <b>break-even quantity</b>, where profit is zero, is F/(p − v). The <b>margin of safety</b> is the amount by which planned sales exceed the break-even quantity.</p>`+tbl([['Fixed costs F',`${N(F)} € per year`],['Price p',`${p} € per unit`],['Variable cost v',`${v} € per unit`],['Planned sales',`${N(q)} units per year`]],['Item','Value']);
+  const qs=[
+   mcq(r,'What is the contribution margin per unit?',`${cm} €`,[`${p} €`,`${v} €`,`${p+v} €`],`${p} − ${v}.`),
+   mcq(r,'What is the break-even quantity?',`${N(BE)} units`,[`${N(F/p)} units`,`${N(F/v)} units`,`${N(BE*2)} units`],`${N(F)}/${cm}.`),
+   mcq(r,'What profit results from the planned sales?',`${N((q-BE)*cm)} €`,[`${N(q*cm)} €`,`${N(q*p-F)} €`,`${N((q-BE)*p)} €`],`(${N(q)} − ${N(BE)})·${cm}.`),
+   mcq(r,'What is the margin of safety in units?',`${N(q-BE)} units`,[`${N(q)} units`,`${N(BE)} units`,`${N(q+BE)} units`],'Planned − break-even.'),
+   mcq(r,`How many units must be sold for a profit of ${N(tp)} €?`,`${N(BE+tp/cm)} units`,[`${N(BE+tp/p)} units`,`${N(tp/cm)} units`,`${N((F+tp)/p)} units`],`(F + ${N(tp)})/${cm}.`),
+   mcq(r,'If the price rises while costs stay the same, what happens to the break-even quantity?','It falls',['It rises','It stays the same','It becomes negative'],'A higher margin covers F with fewer units.')];
+  return {title:'Break-even analysis',html,qs}}},
+// 14 Research methods (conceptual)
+{id:'research',area:'Social sciences',build(r){
+  const nA=pick(r,[400,600,1200]),nB=pick(r,[8,12,15]);
+  const html=`<p>A university team studies education and income. It wants to know both <i>whether</i> two factors are related and <i>how</i> an outcome comes about. A causal relationship concerns whether a factor contributes to an outcome; a causal mechanism concerns the process connecting them. An observed association alone does not establish causation.</p><p>A <b>quantitative</b> strategy usually tests predefined hypotheses with standardised measurements and statistical analysis. Suitable sampling and adequate sample size matter, but a large sample alone cannot remove selection bias or establish causality. A <b>qualitative</b> strategy examines one or a few cases in depth to understand mechanisms, meanings and conditions. It can generate theory but does not, by itself, estimate how common a mechanism is in a population.</p><p>Quantitative work usually follows a linear plan; qualitative work can be iterative, with emerging findings guiding further sampling. Changes in either approach must be documented, since changed measures may affect comparability.</p><p><b>Study A</b> surveys ${nA} graduates with a standardised questionnaire and finds a positive association between years of education and income. <b>Study B</b> conducts open interviews with ${nB} graduates about how their studies influenced their careers, adapting questions as themes emerge.</p>`;
+  const qs=[
+   mcq(r,'Study A finds a positive association. Which conclusion is justified by this finding alone?','Education and income tend to vary together in the sample',['More education causes higher income','Higher income causes more education','The association holds in every country'],'An association alone does not establish causation or its direction.'),
+   mcq(r,'Which description best characterises Study A?','Quantitative: standardised measurement of many cases',['Qualitative: in-depth study of few cases','Experimental with random assignment','Iterative theory-generating case study'],'Standardised questionnaire, many respondents, statistical association.'),
+   mcq(r,'What is a fundamental limitation of the findings of Study B?','They cannot show how common the mechanisms are in the population',['They cannot describe mechanisms','They have too many respondents','They rely on standardised measures'],'Qualitative evidence does not by itself estimate prevalence.'),
+   mcq(r,'In what key respect does Study B differ from Study A?','It can adapt its questions as findings emerge',['It tests a predefined hypothesis statistically','It uses a larger sample','It establishes causality'],'Qualitative work can be iterative.'),
+   mcq(r,`Could doubling Study A's sample from ${nA} to ${2*nA} by itself prove a causal relationship?`,'No; size alone does not remove bias or establish causality',['Yes, larger samples prove causation','Yes, if the association stays positive','No, because the sample becomes too large to analyse'],'Stated directly in the text.'),
+   mcq(r,'Why must procedural changes during data collection be documented in both strategies?','Changed measures may affect comparability of results',['Changes are forbidden in qualitative research','Documentation increases the sample size','It turns associations into causal findings'],'Stated in the text.'),
+   mcq(r,'Which research aim fits Study B best?','Understanding how studies shaped individual careers',['Estimating the average income gain per year of study','Testing whether the association is statistically significant','Measuring income in a representative sample'],'Mechanisms and meanings are the strength of qualitative work.')];
+  return {title:'Research strategies',html,qs}}},
+// 15 Sets & logic
+{id:'sets',area:'Mathematics',build(r){
+  const Nn=pick(r,[100,120,150,200]),both=pick(r,[10,15,20]),onlyA=pick(r,[20,30,35]),onlyB=pick(r,[15,25,30]);const A=onlyA+both,B=onlyB+both,neither=Nn-onlyA-onlyB-both;
+  const html=`<p>A faculty surveys ${Nn} students about two electives: ${A} students take Statistics (S), ${B} take Programming (P), and ${both} take both.</p><p>For two sets, |S ∪ P| = |S| + |P| − |S ∩ P| (inclusion–exclusion). "Only S" means S but not P. The faculty also states a rule: <i>"If a student takes Programming, then the student has a laptop."</i> A conditional "if X then Y" is logically equivalent to its contrapositive "if not Y then not X", but not to its converse "if Y then X".</p>`;
+  const qs=[
+   mcq(r,'How many students take only Statistics?',`${onlyA}`,[`${A}`,`${both}`,`${A+both}`],`${A} − ${both}.`),
+   mcq(r,'How many students take at least one of the two electives?',`${A+B-both}`,[`${A+B}`,`${A+B-2*both}`,`${Nn-both}`],`${A} + ${B} − ${both}.`),
+   mcq(r,'How many students take neither elective?',`${neither}`,[`${Nn-A-B}`,`${Nn-A}`,`${neither+both}`],`${Nn} − ${A+B-both}.`),
+   mcq(r,'A randomly chosen Statistics student is selected. What is the probability that this student also takes Programming?',frac(both,A),[frac(both,Nn),frac(both,B),frac(A,Nn)],`${both} of the ${A} Statistics students.`),
+   mcq(r,'Which statement follows logically from the laptop rule?','A student without a laptop does not take Programming',['A student with a laptop takes Programming','A student who does not take Programming has no laptop','Every student has a laptop'],'That is the contrapositive.'),
+   mcq(r,'Which statement is the converse of the laptop rule?','If a student has a laptop, the student takes Programming',['If a student has no laptop, the student does not take Programming','If a student does not take Programming, the student has no laptop','Some Programming students have no laptop'],'The converse swaps condition and conclusion.')];
+  return {title:'Sets and conditional statements',html,qs}}},
+// 16 Elasticity
+{id:'elast',area:'Economics',build(r){
+  const P1=pick(r,[10,20,40,50]),dp=pick(r,[10,20,25]),dq=pick(r,[5,10,30,40,50]);const P2=P1*(1+dp/100),Q1=1000,Q2=Q1*(1-dq/100),e=dq/dp;
+  const html=`<p>A public transport company raises its ticket price from ${P1} € to ${N(P2)} €. Monthly ticket sales fall from ${N(Q1)} to ${N(Q2)}. The price elasticity of demand is the percentage change in quantity divided by the percentage change in price (both measured from the initial values); its absolute value is used here.</p><p>Demand is <b>elastic</b> if the elasticity exceeds 1 and <b>inelastic</b> if it is below 1. When demand is inelastic, a price rise increases total revenue; when demand is elastic, it reduces revenue. Perfectly inelastic demand means quantity does not respond to price at all.</p>`;
+  const R1=P1*Q1,R2=P2*Q2;
+  const qs=[
+   mcq(r,'By what percentage did the price change?',`+${dp}%`,[`+${N(P2-P1)}%`,`−${dp}%`,`+${N(dp/2)}%`],`(${N(P2)} − ${P1})/${P1}.`),
+   mcq(r,'By what percentage did quantity change?',`−${dq}%`,[`−${N(Q1-Q2)}%`,`+${dq}%`,`−${dp}%`],`(${N(Q2)} − ${N(Q1)})/${N(Q1)}.`),
+   mcq(r,'What is the (absolute) price elasticity of demand?',`${N(e)}`,[`${N(1/e)}`,`${N(e*2)}`,`${N(dq-dp)}`],`${dq}/${dp}.`),
+   mcq(r,'How should demand be classified?',e>1?'Elastic':e<1?'Inelastic':'Unit elastic',e>1?['Inelastic','Unit elastic','Perfectly inelastic']:e<1?['Elastic','Unit elastic','Perfectly elastic']:['Elastic','Inelastic','Perfectly inelastic'],`Elasticity = ${N(e)}.`),
+   mcq(r,'What happened to monthly revenue?',R2>R1?`It rose by ${N(R2-R1)} €`:R2<R1?`It fell by ${N(R1-R2)} €`:'It stayed the same',[`It rose by ${N(Math.abs(R2-R1)+P1*10)} €`,`It fell by ${N(Math.abs(R2-R1)+500)} €`,R2===R1?`It rose by ${N(P1*50)} €`:'It stayed the same'],`Before: ${N(R1)} €; after: ${N(P2)}·${N(Q2)} = ${N(R2)} €.`),
+   mcq(r,'If demand were perfectly inelastic, what would the price rise do to ticket sales?','Leave them unchanged',['Reduce them to zero','Reduce them by the same percentage as the price rise','Increase them'],'Quantity does not respond to price.')];
+  return {title:'Price elasticity',html,qs}}},
+// 17 Flowchart
+{id:'flow',area:'Computational sciences',build(r){
+  const x0=pick(r,[6,7,9,10,12,3]);const seq=[x0];let x=x0;while(x!==1){x=x%2===0?x/2:3*x+1;seq.push(x)}
+  const steps=seq.length-1,mx=Math.max(...seq);
+  const html=`<p>Flowcharts describe algorithms with standard symbols: <b>ovals</b> mark start and end, <b>rectangles</b> contain actions, <b>diamonds</b> contain yes/no questions, and <b>arrows</b> show the order of steps. An arrow leading back to an earlier step forms a loop.</p><p>A team draws this algorithm: Start → set x = ${x0}, count = 0 → diamond "Is x = 1?" — if yes, go to End. If no → diamond "Is x even?" — if yes, x = x/2; if no, x = 3x + 1. Then count = count + 1, and an arrow leads back to "Is x = 1?".</p>`;
+  const qs=[
+   mcq(r,'Which symbol contains a yes/no question?','Diamond',['Oval','Rectangle','Arrow'],'Stated in the text.'),
+   mcq(r,'What is the value of x after the first pass through the loop?',`${seq[1]}`,[`${x0%2?x0/2:3*x0+1}`,`${x0}`,`${x0+1}`],`${x0} is ${x0%2?'odd → 3x + 1':'even → x/2'} = ${seq[1]}.`),
+   mcq(r,'What is the value of x after three passes?',`${seq[3]}`,[`${seq[2]}`,`${seq[4]??1}`,`${seq[3]*2}`],`Sequence: ${seq.slice(0,4).join(' → ')}.`),
+   mcq(r,'What is the value of count when the algorithm ends?',`${steps}`,[`${steps+1}`,`${steps-1}`,`${seq.length+2}`],`Sequence: ${seq.join(' → ')}.`),
+   mcq(r,'What is the largest value x takes?',`${mx}`,[`${x0}`,`${mx/2}`,`${mx+4}`],`Sequence: ${seq.join(' → ')}.`),
+   mcq(r,'How is the loop represented in the flowchart?','By an arrow leading back to an earlier step',['By a second oval','By a rectangle containing "repeat"','By a diamond without exits'],'Stated in the text.')];
+  return {title:'Flowchart algorithm',html,qs}}},
+];
+function genPassage(r,tplId){
+  const t=GA_TPL.find(x=>x.id===tplId);const p=t.build(r);
+  let qs=p.qs;if(qs.length>7){const drop=ri(r,0,qs.length-1);qs=qs.filter((_,i)=>i!==drop)}
+  return {type:'GA',tpl:t.id,area:t.area,title:p.title,html:p.html,qs}}
+
+// ===== APP =====
+const EXAM_DATE=new Date(2027,0,16);
+const SEC={FS:{label:'Figure Sequences',short:'Figures',min:25,n:20},ME:{label:'Mathematical Equations',short:'Equations',min:25,n:20},LS:{label:'Latin Squares',short:'Latin squares',min:25,n:20},GA:{label:'General Academic',short:'General Academic',min:90,n:9}};
+// Assumed norms for the ESTIMATE only (no official norm data is published): mean accuracy and spread per section
+const NORM={FS:[.50,.20],ME:[.55,.20],LS:[.62,.20],GA:[.55,.17],CORE:[.556,.17]};
+const LEVELS20=[...Array(6).fill('easy'),...Array(8).fill('medium'),...Array(6).fill('hard')];
+const GEN={FS:genFigure,ME:genEquation,LS:genLatin};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+const mmss=s=>{s=Math.max(0,Math.round(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const daysLeft=()=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((EXAM_DATE-t)/864e5)};
+const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+function est(key,acc){const [m,s]=NORM[key];const z=(acc-m)/s;return {scaled:Math.max(0,Math.min(200,Math.round(100+35*z))),pct:Math.max(1,Math.min(99,Math.round(Phi(z)*100)))}}
+
+// ----- question building (deterministic from seed) -----
+function buildCore(key,seed,levels){return levels.map((lv,i)=>{let q=null,k=0;while(!q&&k<20){q=GEN[key](makeRng(`${seed}|${key}|${i}|${k}`),lv);k++}return q})}
+function buildGA(seed,n){const r=makeRng(seed+'|GA');const ids=shuffle(r,GA_TPL.map(t=>t.id)).slice(0,n);return ids.map((id,i)=>genPassage(makeRng(`${seed}|GA|${i}`),id))}
+function buildSection(spec){
+  const s={key:spec.key,label:SEC[spec.key].label,secs:spec.secs,cur:0,flag:[],ans:[]};
+  if(spec.key==='GA'){s.items=buildGA(spec.seed,spec.n);s.qmap=[];s.items.forEach((p,pi)=>p.qs.forEach((q,qi)=>s.qmap.push([pi,qi])))}
+  else s.items=buildCore(spec.key,spec.seed,spec.levels);
+  return s}
+function nQ(s){return s.key==='GA'?s.qmap.length:s.items.length}
+function isRight(s,i){const a=s.ans[i];if(a==null)return false;
+  if(s.key==='GA'){const [pi,qi]=s.qmap[i];return a===s.items[pi].qs[qi].ans}
+  const q=s.items[i];if(s.key==='FS')return Array.isArray(a)&&a[0]===q.answer[0]&&a[1]===q.answer[1];
+  if(s.key==='ME')return Number(a)===q.answer;return a===q.answer}
+function answered(s,i){const a=s.ans[i];return s.key==='FS'?Array.isArray(a)&&a[0]!=null&&a[1]!=null:a!=null}
+
+// ----- storage: Claude db (per-person, private) with a local copy -----
+let DB=null,UID=null,HIST=[],LSTATS={easy:[0,0,0],medium:[0,0,0],hard:[0,0,0]};
+const LKEY='dmat.hist.v1',SKEY='dmat.session.v1',TKEY='dmat.latin.v1';
+const lget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+HIST=lget(LKEY)||[];LSTATS=lget(TKEY)||LSTATS;
+const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
+async function initDb(){
+  const timer=setTimeout(()=>setSync(HIST.length?'Saved on this device':'Saving on this device'),10000);
+  try{const db=await claude.use('db'),user=await claude.use('user');
+    if(!db||!user){clearTimeout(timer);setSync('Saving on this device');return}
+    UID=await user.id();DB=db;
+    const snap=await db.collection('data/users/'+UID).get();clearTimeout(timer);
+    const remote=[];snap.docs.forEach(d=>{const v=d.data();if(d.id==='latin-stats'){if(v&&v.s)LSTATS=JSON.parse(JSON.stringify(v.s))}else if(v&&v.id)remote.push(JSON.parse(JSON.stringify(v)))});
+    const ids=new Set(remote.map(a=>a.id));const localOnly=HIST.filter(a=>!ids.has(a.id));
+    HIST=remote.concat(localOnly).sort((a,b)=>a.t-b.t);lset(LKEY,HIST);lset(TKEY,LSTATS);
+    for(const a of localOnly)await saveRemote(a);
+    setSync('History synced to your account');if(VIEW==='home'||VIEW==='progress')go(VIEW)}
+  catch(e){clearTimeout(timer);setSync('Saving on this device')}}
+async function saveRemote(a){if(!DB)return;try{await DB.collection('data/users/'+UID).doc(a.id).set(a)}catch(e){setSync('Saved on this device (sync failed)')}}
+function saveAttempt(a){HIST.push(a);lset(LKEY,HIST);saveRemote(a)}
+let lsSaveT=null;function saveLatin(){lset(TKEY,LSTATS);clearTimeout(lsSaveT);lsSaveT=setTimeout(()=>{if(DB)DB.collection('data/users/'+UID).doc('latin-stats').set({s:LSTATS}).catch(()=>{})},1500)}
+if(window.claude&&claude.use)initDb();else setSync('Saving on this device');
+
+// ----- modal -----
+function ask(html,ok='OK',cancel='Cancel'){return new Promise(res=>{const m=$('#modal');
+  m.innerHTML=`<div class="mdl"><div role="dialog" aria-modal="true"><div>${html}</div><div class="row">${cancel?`<button data-m="0">${cancel}</button>`:''}<button class="pri" data-m="1">${ok}</button></div></div></div>`;
+  m.querySelector('[data-m="1"]').focus();
+  m.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;m.innerHTML='';m.onclick=null;res(b.dataset.m==='1')}})}
+
+// ----- views -----
+let VIEW='home',S=null,TICK=null;
+function setNav(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#topbar').style.display=v==='exam'?'none':''}
+function go(v,arg){VIEW=v;setNav(v);window.scrollTo(0,0);({home:renderHome,progress:renderProgress,trainer:renderTrainer,results:renderResults,exam:renderExam}[v])(arg)}
+const fullDone=()=>HIST.filter(a=>a.kind==='full');
+function weakest(){const acc={FS:[0,0],ME:[0,0],LS:[0,0],GA:[0,0]};
+  HIST.slice(-12).forEach(a=>Object.entries(a.secs||{}).forEach(([k,v])=>{acc[k][0]+=v.c;acc[k][1]+=v.n}));
+  const rated=Object.entries(acc).filter(([,v])=>v[1]>0).map(([k,v])=>[k,v[0]/v[1]]).sort((a,b)=>a[1]-b[1]);
+  return rated.length?rated[0][0]:'LS'}
+function todayPlan(){const d=daysLeft(),w=weakest(),fd=fullDone().length;
+  if(d<0)return ['Exam day has passed. Good luck with the results!'];
+  if(d===0)return ['Exam day. No new practice: eat, arrive early, trust your routine.'];
+  if(d<=2)return ['Light day: 10 easy Latin squares in the trainer to stay sharp.','One 10-question Equations drill.','Sleep early; no full mock.'];
+  const lastFull=fullDone().slice(-1)[0],sinceFull=lastFull?Math.floor((Date.now()-lastFull.t)/864e5):99;
+  if(sinceFull>=3||fd===0)return [`Full exam simulation (mock ${fd+1}): 3 h 50 min including the break. Do it at the time of day your exam starts.`,'Afterwards: review every wrong answer in the results page.','No extra drills today.'];
+  return [`Latin trainer: 15 grids (start medium, then hard).`,`Timed ${SEC[w].label} drill: your weakest section recently.`,'One General Academic drill of 3 passages (30 min).','Skim the explanations of yesterday\'s mistakes.']}
+function renderHome(){
+  const d=daysLeft(),fd=fullDone(),next=fd.length+1,last=fd.slice(-1)[0];
+  const tl=[['FS',25],['ME',25],['LS',25],['BR',30],['GA',90]];
+  const sess=lget(SKEY);
+  $('#app').innerHTML=`<div class="wrap">
+  <section class="hero">
+   <div><h1>Practise like it is 16 January</h1>
+    <div class="count">${Math.max(d,0)}<small>days to your dMAT</small></div>
+    <p class="mute">Each full mock runs the real order and clock: three 25-minute Core subtests, a 30-minute break, then 90 minutes of General Academic. Questions are freshly generated for every mock number.</p>
+    <div class="ctas">${sess?`<button class="pri" data-act="resume">Resume unfinished test</button>`:''}
+     <button class="${sess?'':'pri'}" data-act="full" data-n="${next}">Start full mock ${next}</button>
+     <button data-act="trainer">Latin squares trainer</button></div>
+    ${last?`<p class="small mute" style="margin-top:14px">Last full mock: ${new Date(last.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · estimated total <b>${last.total}</b>/400 · core ${last.core}, GA ${last.ga}</p>`:''}
+   </div>
+   <div class="tl" aria-label="Exam day timeline">${tl.map(([k,m])=>k==='BR'?`<div class="tlrow"><span>Break</span><span class="tlbar brk" style="width:${m/90*100}%"></span><span>${m} min</span></div>`:
+     `<button class="tlrow" data-act="drill" data-k="${k}" title="Drill ${SEC[k].label}"><span>${SEC[k].label}</span><span class="tlbar" style="width:100%"><b style="width:${m/90*100}%"></b></span><span>${m} min</span></button>`).join('')}
+    <p class="small mute">Tap a section to drill it on its own.</p></div>
+  </section>
+  <div class="grid3">
+   <div class="card"><h3>Today's plan</h3><ul class="plan">${todayPlan().map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <div class="card"><h3>Section drill</h3><p class="small mute">Same timing as the exam (75 s per Core question, about 10 min per General Academic passage).</p>
+    <div class="row"><select id="dk" aria-label="Section">${Object.keys(SEC).map(k=>`<option value="${k}" ${k===weakest()?'selected':''}>${SEC[k].label}</option>`).join('')}</select>
+     <select id="dn" aria-label="Length"><option value="10">Short</option><option value="20" selected>Full length</option></select></div>
+    <div class="row"><select id="dl" aria-label="Difficulty"><option value="mix">Exam mix</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+     <button class="pri" data-act="drillgo">Start drill</button></div></div>
+   <div class="card"><h3>Pick any mock</h3><p class="small mute">Mocks 1–60 are fixed sets, so you can retake one later and compare. ${fd.length} completed so far.</p>
+    <div class="row"><input id="mn" type="number" min="1" max="60" value="${next}" inputmode="numeric" style="width:90px" aria-label="Mock number"><button data-act="fullpick">Start this mock</button></div></div>
+  </div>
+  <p class="note">Score estimates use an assumed spread of test-taker results: the real dMAT converts your correct answers to 0–200 per module against everyone who sat the exam, and those norms are not published. Treat the percentile as a rough guide and track the trend.</p>
+  </div>`}
+
+function startSession(kind,specs,meta){
+  S={kind,meta,specs,t0:Date.now(),secIdx:0,phase:'sec',sections:[]};
+  openSection();}
+function openSection(){
+  const spec=S.specs[S.secIdx];
+  if(spec.key==='BR'){S.phase='break';S.breakEnds=Date.now()+spec.secs*1000;persist();go('exam');return}
+  S.phase='sec';const sec=buildSection(spec);sec.ends=Date.now()+sec.secs*1000;S.sections[S.secIdx]=sec;persist();go('exam')}
+function persist(){if(!S)return;const lite={...S,sections:S.sections.map(s=>s&&{key:s.key,secs:s.secs,ends:s.ends,cur:s.cur,flag:s.flag,ans:s.ans,done:s.done,left:s.left})};lset(SKEY,lite)}
+function resume(){const L=lget(SKEY);if(!L)return go('home');S=L;
+  S.sections=L.sections.map((s,i)=>{if(!s)return s;const spec=L.specs[i];const full=buildSection(spec);return Object.assign(full,s)});
+  if(S.phase==='sec'&&!S.sections[S.secIdx])openSection();else go('exam')}
+function fullSpecs(n){const seed='mock-'+n;return [
+  {key:'FS',secs:25*60,seed,levels:LEVELS20},{key:'ME',secs:25*60,seed,levels:LEVELS20},{key:'LS',secs:25*60,seed,levels:LEVELS20},
+  {key:'BR',secs:30*60},{key:'GA',secs:90*60,seed,n:9}]}
+function drillSpec(k,n,lv){const seed='drill-'+Date.now();
+  if(k==='GA'){const p=n>=20?9:3;return [{key:'GA',secs:p*10*60,seed,n:p}]}
+  const levels=lv==='mix'?(n===20?LEVELS20:[...Array(3).fill('easy'),...Array(4).fill('medium'),...Array(3).fill('hard')]):Array(n).fill(lv);
+  return [{key:k,secs:n*75,seed,levels}]}
+
+// ----- exam rendering -----
+function renderExam(){clearInterval(TICK);
+  if(S.phase==='break'){
+    $('#app').innerHTML=`<div class="wrap" style="max-width:720px;text-align:center;padding-top:60px"><h1>Break</h1><div class="count" id="bclock">--:--</div>
+     <p class="mute">The real exam has a 30-minute break before the General Academic module. Stand up, drink water, look away from the screen.</p>
+     <div class="ctas" style="justify-content:center"><button class="pri" data-act="endbreak">Start General Academic now</button></div></div>`;
+    const tick=()=>{const left=(S.breakEnds-Date.now())/1000;const c=$('#bclock');if(c)c.textContent=mmss(left);if(left<=0){clearInterval(TICK);endBreak()}};tick();TICK=setInterval(tick,1000);return}
+  const s=S.sections[S.secIdx],n=nQ(s),total=S.specs.filter(x=>x.key!=='BR').length,num=S.specs.slice(0,S.secIdx+1).filter(x=>x.key!=='BR').length;
+  const pages=s.key==='GA'?s.items.length:n;
+  const palBtn=i=>{let a,f;if(s.key==='GA'){const qs=s.qmap.map((m,j)=>[m,j]).filter(([m])=>m[0]===i);a=qs.every(([,j])=>answered(s,j));f=s.flag[i]}else{a=answered(s,i);f=s.flag[i]}
+    return `<button data-act="goto" data-i="${i}" class="${a?'a':''} ${f?'f':''} ${i===s.cur?'cur':''}" aria-label="${s.key==='GA'?'Passage':'Question'} ${i+1}${a?', answered':''}${f?', flagged':''}">${s.key==='GA'?'P':''}${i+1}</button>`};
+  const answeredCount=[...Array(n).keys()].filter(i=>answered(s,i)).length;
+  $('#app').innerHTML=`<div class="xbar"><h2>${s.label} <span class="mute small">· part ${num} of ${total} · <span id="acount">${answeredCount}</span>/${n} answered</span></h2><div class="clock" id="clock" aria-live="off">--:--</div></div>
+   <div class="pal">${[...Array(pages).keys()].map(palBtn).join('')}</div>
+   <div class="work" id="work">${renderItem(s,s.cur,false)}</div>
+   <div class="xfoot"><button data-act="prev" ${s.cur===0?'disabled':''}>Back</button><button data-act="flag">${s.flag[s.cur]?'Unflag':'Flag for review'}</button>
+    <button data-act="next" ${s.cur>=pages-1?'disabled':''} class="pri">Next</button><button data-act="endsec">${S.secIdx===S.specs.length-1?'Finish test':'End section'}</button></div>`;
+  const tick=()=>{const left=(s.ends-Date.now())/1000;const c=$('#clock');if(c){c.textContent=mmss(left);c.classList.toggle('low',left<300)}if(left<=0){clearInterval(TICK);endSection(true)}};
+  tick();TICK=setInterval(tick,1000)}
+function renderItem(s,i,review){
+  if(s.key==='GA')return renderGA(s,i,review);
+  const q=s.items[i],a=s.ans[i];
+  if(s.key==='FS')return renderFS(q,a,i,review);
+  if(s.key==='ME')return renderME(q,a,i,review);
+  return renderLS(q,a,i,review,s)}
+function renderFS(q,a,i,review){a=a||[null,null];
+  const set=(k)=>`<div class="optset"><h3>Matrix ${k+5}</h3><div class="optrow">${q.opts[k].map((f,j)=>{
+    let c=a[k]===j?'sel':'';if(review){if(j===q.answer[k])c='ok';else if(a[k]===j)c='bad'}
+    return `<button class="opt ${c}" ${review?'disabled':''} data-act="fs" data-i="${i}" data-k="${k}" data-j="${j}" aria-label="Option ${j+1} for matrix ${k+5}">${fsSvg(f)}<span class="small">Option ${j+1}</span></button>`}).join('')}</div></div>`;
+  return `${review?'':`<p class="instr">Question ${i+1}. The four matrices follow fixed rules. Choose the matrix that comes 5th and the one that comes 6th.</p>`}
+   <div class="seq">${q.frames.map((f,k)=>`<div class="mxw">${fsSvg(f)}Matrix ${k+1}</div>`).join('')}</div>
+   <div class="opts">${set(0)}${set(1)}</div>
+   ${review?`<div class="exp"><b>Rules</b><ul class="steps">${q.rules.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}`}
+function renderME(q,a,i,review){
+  return `${review?'':`<p class="instr">Question ${i+1}. Every letter stands for a whole number from 1 to 20.</p>`}
+   <div class="eqs">${q.eqs.map(e=>`<div>${e}</div>`).join('')}</div>
+   <div class="ask">What is <b>${q.target}</b>?</div>
+   <div class="nums">${[...Array(20).keys()].map(k=>{const v=k+1;let c=Number(a)===v?'sel':'';if(review){if(v===q.answer)c='ok';else if(Number(a)===v)c='bad'}
+     return `<button class="${c}" ${review?'disabled':''} data-act="me" data-i="${i}" data-v="${v}">${v}</button>`}).join('')}</div>
+   ${review?`<div class="exp"><b>Solution</b><ul class="steps">${q.expl.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}`}
+function lsGridHtml(q,opts){const sc=opts.scratch||{},hl=opts.hl||[],dp=opts.dp||[];
+  return `<div class="lsg" role="grid" aria-label="Latin square">${q.grid.map((v,k)=>{
+    if(k===q.target)return `<button class="q" ${opts.static?'disabled':''} aria-label="Marked cell">${opts.reveal!=null?LET[opts.reveal]:'?'}</button>`;
+    if(v>=0)return `<button disabled class="${hl.includes(k)?'hl':''} ${dp.includes(k)?'dp':''}" aria-label="${LET[v]}">${LET[v]}</button>`;
+    const s=sc[k];return `<button class="sc ${hl.includes(k)?'hl':''} ${dp.includes(k)?'dp':''}" ${opts.static?'disabled':''} data-act="lsc" data-c="${k}" aria-label="Empty cell, scratch ${s!=null?LET[s]:'none'}">${s!=null?LET[s]:''}</button>`}).join('')}</div>`}
+function renderLS(q,a,i,review,s){
+  const sc=(s&&s.scratch&&s.scratch[i])||{};
+  return `${review?'':`<p class="instr">Question ${i+1}. Each row and each column contains A, B, C, D and E exactly once. Which letter belongs in the marked cell? Tap empty cells to pencil in scratch letters.</p>`}
+   <div class="lsw"><div>${lsGridHtml(q,{scratch:sc,static:review})}</div>
+   <div><div class="lets">${[0,1,2,3,4].map(v=>{let c=a===v?'sel':'';if(review){if(v===q.answer)c='ok';else if(a===v)c='bad'}
+     return `<button class="${c}" ${review?'disabled':''} data-act="ls" data-i="${i}" data-v="${v}">${LET[v]}</button>`}).join('')}</div>
+   ${review?`<div class="exp"><b>Deduction chain</b><ol class="steps">${q.steps.map(st=>`<li>${lsExplain(st)}</li>`).join('')}</ol></div>`:'<p class="small mute" style="margin-top:14px">Keyboard: press A–E to answer, ← → to move.</p>'}</div></div>`}
+function renderGA(s,pi,review){const p=s.items[pi];
+  const base=s.qmap.findIndex(m=>m[0]===pi);
+  return `<p class="instr">${review?'':`Passage ${pi+1} of ${s.items.length} · ${esc(p.area)}. Use the text for all related questions. Choose one of four answers each.`}</p>
+  <div class="gaw"><div class="passage"><h3>${esc(p.title)}</h3>${p.html}</div>
+  <div>${p.qs.map((q,qi)=>{const gi=base+qi,a=s.ans[gi];
+    return `<div class="gq"><h4>${qi+1}. ${q.q}</h4>${q.opts.map((o,j)=>{let c='';if(review){if(j===q.ans)c='ok';else if(a===j)c='bad'}
+      return `<label class="${c}"><input type="radio" name="g${gi}" ${a===j?'checked':''} ${review?'disabled':''} data-act="ga" data-i="${gi}" data-v="${j}"><span>${o}</span></label>`}).join('')}
+      ${review?`<div class="exp small">${q.exp}</div>`:''}</div>`}).join('')}</div></div>`}
+
+async function endSection(auto){
+  const s=S.sections[S.secIdx];
+  if(!auto){const n=nQ(s),un=[...Array(n).keys()].filter(i=>!answered(s,i)).length;
+    const ok=await ask(`<h3>End ${s.label}?</h3><p>${un?`${un} question${un>1?'s are':' is'} still unanswered. There is no negative marking, so a guess can only help. `:''}You cannot return to this section.</p>`,'End section','Keep working');if(!ok)return}
+  clearInterval(TICK);s.done=true;s.left=Math.max(0,Math.round((s.ends-Date.now())/1000));
+  if(S.secIdx<S.specs.length-1){S.secIdx++;if(auto)await ask(`<h3>Time is up</h3><p>${s.label} has ended. The next part starts now.</p>`,'Continue',null);openSection()}
+  else finishSession()}
+function endBreak(){S.secIdx++;openSection()}
+function finishSession(){
+  const secs={};S.sections.forEach(s=>{if(!s)return;const n=nQ(s);let c=0;for(let i=0;i<n;i++)if(isRight(s,i))c++;secs[s.key]={c,n,used:s.secs-(s.left||0)}});
+  const a={id:'a'+Date.now().toString(36),t:Date.now(),kind:S.kind,meta:S.meta,secs,specs:S.specs,answers:S.sections.map(s=>s&&{key:s.key,ans:s.ans})};
+  if(S.kind==='full'){const coreAcc=(secs.FS.c/secs.FS.n+secs.ME.c/secs.ME.n+secs.LS.c/secs.LS.n)/3,ga=secs.GA.c/secs.GA.n;
+    const ec=est('CORE',coreAcc),eg=est('GA',ga);a.core=ec.scaled;a.ga=eg.scaled;a.total=ec.scaled+eg.scaled;a.pct=est('CORE',(coreAcc+ga)/2).pct}
+  saveAttempt(a);lset(SKEY,null);const done=S;S=null;go('results',{a,sess:done})}
+
+// ----- results & review -----
+let RV=null;
+function rebuildFromAttempt(a){return {sections:a.specs.map((spec,i)=>{if(spec.key==='BR')return null;const s=buildSection(spec);s.ans=(a.answers[i]&&a.answers[i].ans)||[];return s})}}
+function renderResults(arg){
+  const a=arg.a,sess=arg.sess||rebuildFromAttempt(a);RV={a,sess,filter:'wrong'};
+  const rows=Object.entries(a.secs).map(([k,v])=>{const acc=v.c/v.n,e=est(k,acc);return `<tr><td>${SEC[k].label}</td><td class="n">${v.c} / ${v.n}</td><td class="n">${Math.round(acc*100)}%</td><td class="n">${mmss(v.used)}</td><td class="n">~${e.scaled}</td><td class="n">~${ord(e.pct)}</td></tr>`}).join('');
+  $('#app').innerHTML=`<div class="wrap"><h1>${a.kind==='full'?`Mock ${a.meta.n} results`:`${SEC[Object.keys(a.secs)[0]].label} drill results`}</h1>
+   <p class="mute">${new Date(a.t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
+   ${a.kind==='full'?`<div class="score"><div class="card"><div class="mute small">Estimated total</div><div class="big">${a.total}<span class="mute" style="font-size:22px"> / 400</span></div></div>
+    <div class="card"><div class="mute small">Core module (est.)</div><div class="big">${a.core}</div><div class="small mute">of 200, mean 100</div></div>
+    <div class="card"><div class="mute small">General Academic (est.)</div><div class="big">${a.ga}</div><div class="small mute">of 200, mean 100</div></div>
+    <div class="card"><div class="mute small">Estimated percentile</div><div class="big">~${ord(a.pct)}</div><div class="small mute">share of test-takers at or below you</div></div></div>`:''}
+   <div class="scroll"><table class="tbl"><thead><tr><th>Section</th><th class="n">Correct</th><th class="n">Accuracy</th><th class="n">Time used</th><th class="n">Est. score</th><th class="n">Est. pct.</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="note">Estimates assume typical accuracy of about 50–60% per section; the real conversion depends on everyone who sits your exam.</p>
+   <h2 style="margin-top:32px">Review</h2>
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button data-act="rvf" data-f="wrong" class="pri">Wrong and skipped</button><button data-act="rvf" data-f="all">All questions</button><button data-act="home">Back to home</button></div>
+   <div class="rv" id="rv"></div></div>`;
+  drawReview()}
+function drawReview(){const {sess,filter}=RV;let h='';
+  sess.sections.forEach(s=>{if(!s)return;const n=nQ(s);const idx=[...Array(n).keys()].filter(i=>filter==='all'||!isRight(s,i));
+    h+=`<h3 style="margin-top:22px">${s.label} <span class="mute small">${idx.length} shown</span></h3>`;
+    if(s.key==='GA'){const ps=[...new Set(idx.map(i=>s.qmap[i][0]))];
+      h+=ps.map(pi=>{const qn=s.items[pi].qs.length,base=s.qmap.findIndex(m=>m[0]===pi);let c=0;for(let j=0;j<qn;j++)if(isRight(s,base+j))c++;
+        return `<details><summary><b>P${pi+1}</b> ${esc(s.items[pi].title)} <span class="pill ${c===qn?'g':'w'}">${c}/${qn}</span></summary><div data-rv="GA|${pi}"></div></details>`}).join('')}
+    else h+=idx.map(i=>`<details><summary><b>Q${i+1}</b> <span class="pill">${s.items[i].level}</span> <span class="pill ${isRight(s,i)?'g':'w'}">${isRight(s,i)?'correct':answered(s,i)?'wrong':'skipped'}</span></summary><div data-rv="${s.key}|${i}"></div></details>`).join('')});
+  $('#rv').innerHTML=h||'<p>Nothing to review: every answer was right.</p>'}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS'||!d.open)return;const box=d.querySelector('[data-rv]');if(!box||box.innerHTML)return;
+  const [k,i]=box.dataset.rv.split('|');const s=RV.sess.sections.find(x=>x&&x.key===k);box.innerHTML=renderItem(s,Number(i),true)},true);
+
+// ----- progress -----
+function renderProgress(){
+  const fd=fullDone(),drills=HIST.filter(a=>a.kind!=='full');
+  const acc={FS:[0,0],ME:[0,0],LS:[0,0],GA:[0,0]};HIST.forEach(a=>Object.entries(a.secs||{}).forEach(([k,v])=>{acc[k][0]+=v.c;acc[k][1]+=v.n}));
+  const lt=LSTATS;
+  $('#app').innerHTML=`<div class="wrap"><h1>${fd.length?`Estimated total: ${fd.slice(-1)[0].total} / 400`:'Your progress'}</h1>
+   <p class="mute">${fd.length} full mock${fd.length===1?'':'s'} · ${drills.length} drill${drills.length===1?'':'s'} · ${Math.max(daysLeft(),0)} days left</p>
+   ${fd.length>=1?`<div class="card" style="margin:16px 0"><h3>Full mocks, estimated total (0–400)</h3><div class="fig" id="ch"><svg id="chs"></svg></div></div>`:'<div class="card" style="margin:16px 0"><p>Finish your first full mock to see the score trend here.</p><button class="pri" data-act="full" data-n="1">Start full mock 1</button></div>'}
+   <div class="grid3" style="margin-top:0">${Object.keys(SEC).map(k=>{const [c,n]=acc[k];const p=n?Math.round(c/n*100):null;
+     return `<div class="card"><h3>${SEC[k].label}</h3><div class="big" style="font-size:40px">${p==null?'–':p+'%'}</div><div class="meter"><b style="width:${p||0}%"></b></div><p class="small mute">${n?`${c} of ${n} correct, all attempts`:'No attempts yet'}</p></div>`}).join('')}
+    <div class="card"><h3>Latin trainer</h3>${['easy','medium','hard'].map(l=>{const [n,c,t]=lt[l];return `<p class="small" style="margin:6px 0">${l[0].toUpperCase()+l.slice(1)}: <b>${n?Math.round(c/n*100)+'%':'–'}</b> of ${n} · avg ${n?Math.round(t/n)+' s':'–'}</p>`}).join('')}<p class="small mute">Exam pace is 75 s per grid.</p></div></div>
+   <h2 style="margin-top:30px">History</h2>
+   ${HIST.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Test</th><th class="n">Figures</th><th class="n">Equations</th><th class="n">Latin</th><th class="n">GA</th><th class="n">Est. total</th><th></th></tr></thead><tbody>
+   ${HIST.slice().reverse().map(a=>{const c=k=>a.secs&&a.secs[k]?`${Number(a.secs[k].c)}/${Number(a.secs[k].n)}`:'';
+     return `<tr><td>${new Date(Number(a.t)).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td><td>${a.kind==='full'?'Mock '+Number(a.meta&&a.meta.n):'Drill'}</td><td class="n">${c('FS')}</td><td class="n">${c('ME')}</td><td class="n">${c('LS')}</td><td class="n">${c('GA')}</td><td class="n">${a.total!=null?Number(a.total):''}</td><td><button data-act="open" data-id="${esc(a.id)}">Review</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="mute">No attempts yet.</p>'}
+  </div>`;
+  if(fd.length){const s=$('#chs');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const p={l:44,r:16,t:16,b:30};const pts=fd.map(a=>Number(a.total));
+    const x=i=>p.l+(pts.length===1?(W-p.l-p.r)/2:i*(W-p.l-p.r)/(pts.length-1)),y=v=>p.t+(1-v/400)*(H-p.t-p.b);
+    let h='';[0,100,200,300,400].forEach(v=>{h+=`<line x1="${p.l}" x2="${W-p.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${p.l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v}</text>`});
+    h+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+    pts.forEach((v,i)=>{h+=`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--acc)"/><text x="${x(i)}" y="${y(v)-10}" text-anchor="middle" font-size="12" fill="currentColor">${v}</text>`;if(W>520||i===pts.length-1||i===0)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">M${Number(fd[i].meta.n)}</text>`});
+    s.innerHTML=h};const ro=new ResizeObserver(draw);ro.observe(s);draw()}}
+
+// ----- Latin trainer -----
+let TR={level:'medium',q:null,ans:null,t0:0,scratch:{},hint:0,seed:0};
+function trNew(){TR.seed++;let q=null,k=0;while(!q)q=genLatin(makeRng('tr'+Date.now()+'|'+TR.seed+'|'+(k++)),TR.level);TR.q=q;TR.ans=null;TR.t0=Date.now();TR.scratch={};TR.hint=0;renderTrainer()}
+function renderTrainer(){if(!TR.q){trNew();return}
+  const q=TR.q,done=TR.ans!=null,st=LSTATS[TR.level];
+  const hs=q.steps.slice(0,TR.hint),last=hs[hs.length-1];
+  const dp=last?last.deps.filter(x=>x!=null):[];const hl=hs.map(x=>x.cell);
+  const scr={...TR.scratch};hs.forEach(x=>{if(x.cell!==q.target)scr[x.cell]=x.val});
+  $('#app').innerHTML=`<div class="wrap"><h1>Latin squares trainer</h1>
+   <p class="mute">Find the letter for the marked cell. Each row and column holds A–E exactly once. Stop as soon as the marked cell is decided: filling the whole grid wastes time.</p>
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">${['easy','medium','hard'].map(l=>`<button data-act="trl" data-l="${l}" class="${TR.level===l?'pri':''}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}
+    <span class="pill" style="align-self:center">${st[0]} done · ${st[0]?Math.round(st[1]/st[0]*100):0}% right · avg ${st[0]?Math.round(st[2]/st[0]):0} s</span></div>
+   <div class="lsw"><div>${lsGridHtml(q,{scratch:scr,hl,dp,reveal:done?q.answer:null,static:done})}<p class="small mute">Tap an empty cell to cycle a scratch letter. Yellow: cells deduced by hints. Blue: the cells that justify the latest hint.</p></div>
+   <div><div class="lets">${[0,1,2,3,4].map(v=>{let c='';if(done){if(v===q.answer)c='ok';else if(v===TR.ans)c='bad'}return `<button class="${c}" ${done?'disabled':''} data-act="trans" data-v="${v}">${LET[v]}</button>`}).join('')}</div>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${done?'<button class="pri" data-act="trnext">Next grid</button>':`<button data-act="trhint" ${TR.hint>=q.steps.length?'disabled':''}>Hint (${TR.hint}/${q.steps.length})</button><button data-act="trshow">Show solution</button>`}</div>
+    ${done?`<p style="margin-top:14px"><b>${TR.ans===q.answer?'Correct':'Not quite'}</b> · ${Math.round(TR.time)} s</p>`:''}
+    ${(done||TR.hint)?`<div class="exp"><b>${done?'Full deduction chain':'Hints so far'}</b><ol class="steps">${(done?q.steps:hs).map(s=>`<li>${lsExplain(s)}</li>`).join('')}</ol></div>`:''}
+    <div class="note">Method: 1) Look at the marked cell's row and column together, strike out letters already there. 2) If more than one letter is left, find a cell in the same row or column that is forced, fill it, and repeat. 3) Also check where a missing letter can go in a row: if only one cell is possible, it goes there.</div>
+   </div></div></div>`}
+
+// ----- events -----
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const d=b.dataset,act=d.act;
+  if(act==='home')return go('home');if(act==='progress')return go('progress');if(act==='trainer')return go('trainer');
+  if(act==='resume')return resume();
+  if(act==='full'||act==='fullpick'){if(lget(SKEY)&&!(await ask('<h3>Discard the unfinished test?</h3><p>Starting a new test replaces the one in progress.</p>','Discard and start')))return;
+    const n=act==='full'?Number(d.n):Math.max(1,Math.min(60,Number($('#mn').value)||1));
+    const ok=await ask(`<h3>Full mock ${n}</h3><p>About 3 h 50 min: Figure Sequences, Mathematical Equations and Latin Squares (25 min each), a 30-min break, then General Academic (90 min). The clock keeps running if you leave the page.</p>`,'Start');if(ok)startSession('full',fullSpecs(n),{n});return}
+  if(act==='drill'||act==='drillgo'){const k=act==='drill'?d.k:$('#dk').value,n=act==='drill'?20:Number($('#dn').value),lv=act==='drill'?'mix':$('#dl').value;
+    if(lget(SKEY)&&!(await ask('<h3>Discard the unfinished test?</h3>','Discard and start')))return;startSession('drill',drillSpec(k,n,lv),{k});return}
+  if(act==='open'){const a=HIST.find(x=>x.id===d.id);if(a)go('results',{a});return}
+  if(act==='rvf'){RV.filter=d.f;document.querySelectorAll('[data-act=rvf]').forEach(x=>x.classList.toggle('pri',x===b));drawReview();return}
+  if(act==='endbreak')return endBreak();
+  // trainer
+  if(act==='trl'){TR.level=d.l;return trNew()}if(act==='trnext')return trNew();
+  if(act==='trhint'){TR.hint++;return renderTrainer()}
+  if(act==='trans'||act==='trshow'){const v=act==='trans'?Number(d.v):-1;TR.ans=v;TR.time=(Date.now()-TR.t0)/1000;const st=LSTATS[TR.level];st[0]++;if(v===TR.q.answer&&TR.hint===0)st[1]++;st[2]+=Math.min(TR.time,600);saveLatin();return renderTrainer()}
+  if(act==='lsc'&&VIEW==='trainer'){const c=Number(d.c),cur=TR.scratch[c];TR.scratch[c]=cur==null?0:cur>=4?undefined:cur+1;if(TR.scratch[c]===undefined)delete TR.scratch[c];return renderTrainer()}
+  // exam
+  if(!S||VIEW!=='exam')return;const s=S.sections[S.secIdx];
+  if(act==='goto'){s.cur=Number(d.i);persist();return renderExam()}
+  if(act==='prev'){s.cur=Math.max(0,s.cur-1);persist();return renderExam()}
+  if(act==='next'){s.cur++;persist();return renderExam()}
+  if(act==='flag'){s.flag[s.cur]=!s.flag[s.cur];persist();return renderExam()}
+  if(act==='endsec')return endSection(false);
+  if(act==='fs'){const i=Number(d.i),a=Array.isArray(s.ans[i])?s.ans[i].slice():[null,null];a[Number(d.k)]=Number(d.j);s.ans[i]=a;persist();return renderExam()}
+  if(act==='me'){s.ans[Number(d.i)]=Number(d.v);persist();return renderExam()}
+  if(act==='ls'){s.ans[Number(d.i)]=Number(d.v);persist();return renderExam()}
+  if(act==='lsc'){s.scratch=s.scratch||{};const m=s.scratch[s.cur]=s.scratch[s.cur]||{};const c=Number(d.c),cur=m[c];if(cur==null)m[c]=0;else if(cur>=4)delete m[c];else m[c]=cur+1;return renderExam()}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.act!=='ga'||!S)return;const s=S.sections[S.secIdx];s.ans[Number(t.dataset.i)]=Number(t.dataset.v);persist();
+  const pal=document.querySelectorAll('.pal button')[s.cur];if(pal){const base=s.qmap.findIndex(m=>m[0]===s.cur);const all=s.items[s.cur].qs.every((_,j)=>answered(s,base+j));pal.classList.toggle('a',all)}
+  const ac=$('#acount');if(ac)ac.textContent=s.qmap.filter((_,i)=>answered(s,i)).length});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||$('#modal').innerHTML)return;
+  if(VIEW==='exam'&&S&&S.phase==='sec'){const s=S.sections[S.secIdx];const pages=s.key==='GA'?s.items.length:nQ(s);
+    if(e.key==='ArrowRight'&&s.cur<pages-1){s.cur++;persist();renderExam()}
+    else if(e.key==='ArrowLeft'&&s.cur>0){s.cur--;persist();renderExam()}
+    else if(s.key==='LS'){const v='abcde'.indexOf(e.key.toLowerCase());if(v>=0){s.ans[s.cur]=v;persist();renderExam()}}}
+  else if(VIEW==='trainer'&&TR.ans==null){const v='abcde'.indexOf(e.key.toLowerCase());if(v>=0)document.querySelector(`[data-act=trans][data-v="${v}"]`)?.click()}
+  else if(VIEW==='trainer'&&e.key==='Enter')trNew()});
+go('home');
+
+}
+</script>
+<script>
+// Register the offline shell so the site opens with no network, e.g. on a phone.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
