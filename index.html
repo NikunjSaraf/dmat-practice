@@ -132,6 +132,11 @@ select,input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--
 .tbl{border-collapse:collapse;width:100%;font-size:15px}.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}.tbl td.n,.tbl th.n{text-align:right}
 .rv details{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 14px}
 .rv summary{cursor:pointer;padding:12px 0;display:flex;gap:10px;align-items:center;min-height:44px}
+/* display:flex drops the default disclosure triangle, so draw our own chevron. */
+.rv summary::-webkit-details-marker{display:none}
+.rv summary::after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.5;transition:transform .15s}
+.rv details[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.rv summary:hover::after{opacity:.9}
 .rv summary b{min-width:52px}.exp{background:var(--panel);border-radius:8px;padding:12px 14px;margin:12px 0}
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
