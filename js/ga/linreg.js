@@ -1,0 +1,37 @@
+// A linear cost model — Social sciences
+registerGA({id:'linreg',area:'Social sciences',build(r){
+  const a=pick(r,[20,30,40,50]),b=pick(r,[0.1,0.2,0.25,0.5]),rr=pick(r,[0.8,0.9]),x=pick(r,[100,120,200,240]),x2=pick(r,[50,80,150,280]),dx=pick(r,[40,60,100]),x3=pick(r,[60,160,220]),y0=a+b*x3,act=Math.round(a+b*x)+pick(r,[-6,-4,4,6]);
+  const f=v=>a+b*v;
+  const html=`<p>A logistics firm records the cost y (€) of 50 deliveries against their distance x (km), for distances between 20 km and 300 km. A straight line fitted to the data by least squares (minimising the squared vertical distances of the points from the line) gives:</p><p class="data">y = ${a} + ${b}·x</p><p>Distance x is the explanatory variable and cost y the response. The <b>slope</b> is the change in y per extra unit of x; the <b>intercept</b> is the predicted y at x = 0. A <b>residual</b> is an actual value minus the predicted value. The correlation coefficient is r = ${rr}: r lies between −1 and 1, its sign gives the direction and its size the strength of the linear association; r² is the share of the variation in y that the line accounts for. Predictions within the observed range of x (<b>interpolation</b>) are fairly reliable; predictions far outside it (<b>extrapolation</b>) are not. A single outlier can shift the line, and correlation alone does not establish causation.</p>`;
+  const {pool,add}=poolOf(r);
+  add(`What is the predicted cost of a ${x} km delivery?`,`${N(f(x))} €`,[`${N(b*x)} €`,`${N(a*b*x)} €`,`${N(a+x)} €`],`${a} + ${b}·${x}.`);
+  add(`What is the predicted cost of a ${x2} km delivery?`,`${N(f(x2))} €`,[`${N(b*x2)} €`,`${N(f(x2)+a)} €`,`${N(a+x2)} €`],`${a} + ${b}·${x2}.`);
+  add(`For which distance does the model predict a cost of ${N(y0)} €?`,`${x3} km`,[`${N(y0/b)} km`,`${N((y0+a)/b)} km`,`${N(y0-a)} km`],`(${N(y0)} − ${a})/${b}.`);
+  add('What does the slope mean here?',`Each extra kilometre adds about ${b} € to the cost`,[`Every delivery costs at least ${b} €`,`The cost doubles every ${b} km`,`${N(b*100)}% of deliveries are long`],'Change in y per unit of x.');
+  add('In which unit is the slope measured?','€ per km',['km per €','€','km'],'y-units per x-unit.');
+  add('What does the intercept represent?',`A fixed cost of about ${a} € that does not depend on distance`,['The cost of the longest delivery','The average distance','The correlation'],'Predicted y at x = 0.');
+  add('In which unit is the intercept measured?','€',['€ per km','km','It has no unit'],'Same unit as y.');
+  add('What is the predicted extra cost per 100 km?',`${N(100*b)} €`,[`${N(a+100*b)} €`,`${N(b)} €`,'100 €'],`100 × ${b}.`);
+  add(`By how much does the predicted cost differ between two deliveries ${dx} km apart?`,`${N(b*dx)} €`,[`${N(a+b*dx)} €`,`${dx} €`,`${a} €`],'Only the slope matters.');
+  add(`How much of the predicted cost of a ${x} km delivery depends on distance?`,`${N(b*x)} €`,[`${N(f(x))} €`,`${a} €`,`${N(b*x/2)} €`],'Slope × distance.');
+  add(`What is the predicted average cost per km for a ${x} km delivery?`,`${N(f(x)/x)} €`,[`${b} €`,`${N(a/x)} €`,`${N(f(x))} €`],`${N(f(x))}/${x}.`);
+  add('Why does doubling the distance not double the predicted cost?','Because of the fixed intercept',['Because r is below 1','Because the slope is negative','It does double the cost'],`The ${a} € part stays the same.`);
+  add(`A ${x} km delivery actually cost ${act} €. What is its residual?`,`${N(act-f(x))} €`,[`${N(f(x)-act)} €`,`${act} €`,`${N(f(x))} €`],'Actual − predicted.');
+  add('A delivery lies above the fitted line. What does this mean?','It cost more than the model predicts',['It cost less than predicted','It was longer than average','It is an error'],'Positive residual.');
+  add('What share of the variation in cost does the line account for?',`${N(rr*rr*100)}%`,[`${rr*100}%`,`${N(100-rr*100)}%`,'100%'],`r² = ${N(rr*rr)}.`);
+  add('What share of the variation in cost is not explained by distance?',`${N(100-rr*rr*100)}%`,[`${N(100-rr*100)}%`,`${N(rr*rr*100)}%`,'0%'],'1 − r².');
+  add('What would r² = 1 mean?','All points lie exactly on the line',['There is no relationship','Half the points lie on the line','The slope is 1'],'All variation explained.');
+  add('What would r close to 0 mean?','Little or no linear association',['A perfect positive association','A strong negative association','Distance causes cost'],'Strength near zero.');
+  add('What would a negative r mean?','Cost tends to fall as distance rises',['Cost rises with distance','There is no relationship','The model is wrong'],'Sign gives direction.');
+  add('Which correlation indicates a stronger linear association?','r = 0.9',['r = 0.8','r = 0.5','r = 0.1'],'Closer to ±1 is stronger.');
+  add('If the slope were 0, what would that mean?','Cost would not change with distance',['All deliveries are free','The intercept is 0','r equals 1'],'A flat line.');
+  add('Should the line be used to predict the cost of a 2,000 km delivery?','Not reliably: 2,000 km is far outside the observed range',['Yes, because r is high','Yes, the line holds for every distance','No, because the slope is positive'],'Extrapolation.');
+  add('Is predicting the cost of a 150 km delivery reasonable?','Yes, 150 km lies inside the observed range',['No, it is extrapolation','No, r is too low','Only if r = 1'],'Interpolation.');
+  add('A single very expensive delivery is added to the data. What could happen?','It could shift the fitted line noticeably',['Nothing: lines ignore outliers','r becomes exactly 1','The intercept must become 0'],'Outliers influence least squares.');
+  add('How is the least-squares line chosen?','It minimises the sum of squared residuals',['It passes through the first and last points','It maximises r','It always goes through the origin'],'Stated in the text.');
+  add('All delivery costs rise by a flat 5 €. How does the line change?','The intercept rises by 5; the slope stays the same',['The slope rises by 5','Both double','Nothing changes'],'A constant shift.');
+  add('The cost per kilometre doubles. How does the line change?','The slope doubles',['The intercept doubles','r doubles','Nothing changes'],'Steeper line.');
+  add('Which is the explanatory variable in this model?','Distance',['Cost','r','The intercept'],'Stated in the text.');
+  add('A high r shows that distance and cost are strongly associated. Does it prove that distance causes the cost?','Not by itself: correlation alone does not establish causation',['Yes, always','Yes, when r > 0.5','No, because r is below 1'],'Stated in the text.');
+  add('How many deliveries were used to fit the line?','50',['300','20','100'],'Stated in the text.');
+  return {title:'A linear cost model',html,pool}}});

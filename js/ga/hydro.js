@@ -1,0 +1,36 @@
+// Hydrostatics — Engineering
+registerGA({id:'hydro',area:'Engineering',build(r){
+  const h=pick(r,[20,30,40,50]),V=pick(r,[2,3,4,5]),rb=pick(r,[400,600,700,800]),Vb=pick(r,[2,4,5]),p=pick(r,[2,3,4]),bv=pick(r,[6,8,10,12]),bd=pick(r,[10,30]),p2=p+pick(r,[1,2]),gx=pick(r,[2,3,5,6]),A=pick(r,[0.5,1,2]);
+  const html=`<p>A marine engineering team studies a tank, a submerged instrument, a floating block and a water pump. Treat water as incompressible with density ρ = 1,000 kg/m³ and use g = 10 m/s². Surface atmospheric pressure is p₀ = 100,000 Pa = 1 bar.</p><p>At depth h, absolute pressure is p = p₀ + ρgh; gauge pressure is p − p₀. Pressure acts equally in every direction and depends on depth and fluid density, not on the vessel's shape. With these values, gauge pressure rises by 1 bar per 10 m. The force of water on a flat surface equals pressure × area.</p><p>The buoyant force equals the weight of displaced water: F_B = ρgV. A body floating without support has buoyancy equal to its weight mg. An object less dense than water floats; its submerged fraction is its density divided by water density.</p>`+tbl([['Instrument depth',`${h} m`],['Fully submerged, neutrally buoyant instrument volume',`${V} m³`],['Floating block density',`${rb} kg/m³`],['Floating block volume',`${Vb} m³`],['Pump delivery gauge pressure',`${p} bar`]],['Quantity','Value'])+`<p>For the pump, source and receiving tank are open to the atmosphere; ignore friction and flow speed. For a sealed air bubble assume fixed temperature and pV = constant using absolute pressure.</p>`;
+  const {pool,add}=poolOf(r);
+  add('What is the buoyant force on the fully submerged instrument?',`${V*10} kN`,[`${V} kN`,`${V*100} kN`,`${V*10} N`],`ρgV = 1000·10·${V} N.`);
+  add('What is the mass of the neutrally buoyant instrument?',`${V*1000} kg`,[`${V*100} kg`,`${V*10000} kg`,`${V} kg`],'m = ρV.');
+  add('What is the weight of the instrument?',`${V*10} kN`,[`${V} kN`,`${V*1000} kN`,'0 kN'],'Neutral: weight = buoyant force.');
+  add('What is the density of the instrument?','1,000 kg/m³',[`${rb} kg/m³`,'500 kg/m³','10,000 kg/m³'],'Neutral buoyancy means the same density as water.');
+  add('What is the absolute pressure at the instrument depth?',`${1+h/10} bar`,[`${h/10} bar`,`${2+h/10} bar`,`${h} bar`],`1 + ${h}/10.`);
+  add('What is the gauge pressure at the instrument depth?',`${h/10} bar`,[`${1+h/10} bar`,`${h} bar`,`${h/100} bar`],'1 bar per 10 m.');
+  add('What is the absolute pressure at the instrument depth in pascals?',`${N(100000+10000*h)} Pa`,[`${N(10000*h)} Pa`,`${N(100000+1000*h)} Pa`,`${N(1000*h)} Pa`],`100,000 + 1000·10·${h}.`);
+  add('At what depth is the gauge pressure '+gx+' bar?',`${gx*10} m`,[`${gx} m`,`${(gx-1)*10} m`,`${gx*100} m`],'10 m per bar.');
+  add('At what depth is the absolute pressure 3 bar?','20 m',['30 m','3 m','10 m'],'Gauge 2 bar → 20 m.');
+  add('What is the gauge pressure at 25 m depth?','2.5 bar',['3.5 bar','25 bar','0.25 bar'],'25/10.');
+  add('By how much does the pressure differ between two points 10 m apart vertically?','1 bar',['10 bar','0.1 bar','It depends on the vessel'],'1 bar per 10 m.');
+  add(`An air bubble has volume ${bv} cm³ at the surface. What is its volume at ${bd} m depth?`,`${N(bv/(1+bd/10))} cm³`,[`${N(bv*(1+bd/10))} cm³`,`${N(bv/(bd/10))} cm³`,`${bv} cm³`],`Absolute pressure ${1+bd/10} bar.`);
+  add('At what depth is the bubble’s volume half of its surface volume?','10 m',['20 m','5 m','50 m'],'Absolute pressure must double to 2 bar.');
+  add(`A bubble rises from ${bd} m to the surface. By what factor does its volume grow?`,`${1+bd/10}`,[`${bd/10}`,`${bd}`,'2'],`Pressure falls from ${1+bd/10} to 1 bar.`);
+  add('Two points at the same depth lie in differently shaped vessels with the same surface pressure. How do their pressures compare?','They are equal',['The wider vessel’s is higher','The narrower vessel’s is higher','It depends on water volume'],'Depth, density and surface pressure decide.');
+  add('In which direction does water pressure act at a point?','Equally in every direction',['Only downwards','Only sideways','Only upwards'],'Stated in the text.');
+  add('An object of volume V has a mass greater than 1,000 × V kg. What happens when it is released?','It sinks',['It floats partly submerged','It stays suspended','It rises'],'Denser than water.');
+  add('An object has exactly the density of water. What happens when it is released under water?','It stays suspended where it is',['It sinks to the bottom','It floats on the surface','It rises slowly'],'Weight equals maximum buoyancy.');
+  add('The instrument keeps its mass but its volume grows by 1 m³. What happens?','It rises',['It sinks','It stays suspended','It cannot be decided'],'Its density falls below 1,000 kg/m³.');
+  add('The instrument is moved to twice the depth. What happens to the buoyant force?','It stays the same',['It doubles','It halves','It becomes zero'],'Incompressible water: ρgV does not depend on depth.');
+  add('The tank is filled with denser salt water. What happens to the buoyant force on the submerged instrument?','It increases',['It decreases','It stays the same','It becomes zero'],'F_B = ρgV with larger ρ.');
+  add('What fraction of the floating block is submerged?',`${rb/10}%`,[`${100-rb/10}%`,'100%','50%'],`${rb}/1000.`);
+  add('What is the weight of the floating block?',`${N(rb*Vb*10/1000)} kN`,[`${N(rb*Vb/1000)} kN`,`${N(Vb*10)} kN`,`${N(rb*Vb*10)} kN`],`m = ${rb}·${Vb} kg; × 10.`);
+  add('What buoyant force acts on the floating block?',`${N(rb*Vb*10/1000)} kN`,[`${N(Vb*10)} kN`,'0 kN',`${N((1000-rb)*Vb*10/1000)} kN`],'Floating: buoyancy = weight.');
+  add('What volume of the block is below the water surface?',`${N(Vb*rb/1000)} m³`,[`${Vb} m³`,`${N(Vb*(1-rb/1000))} m³`,`${N(Vb/2)} m³`],'Submerged fraction × volume.');
+  add('What volume of the block is above the water surface?',`${N(Vb*(1-rb/1000))} m³`,[`${N(Vb*rb/1000)} m³`,`${Vb} m³`,'0 m³'],'Volume − submerged volume.');
+  add(`What is the maximum ideal delivery height of the pump at ${p} bar?`,`${p*10} m`,[`${p} m`,`${(p+1)*10} m`,`${p*100} m`],'10 m per bar of gauge pressure.');
+  add(`If the pump gauge pressure is increased to ${p2} bar, what is the maximum ideal delivery height?`,`${p2*10} m`,[`${p2} m`,`${(p2+1)*10} m`,`${p*10} m`],`${p2}·10.`);
+  add('What is the absolute pressure at the pump outlet?',`${p+1} bar`,[`${p} bar`,`${p-1} bar`,`${p*10} bar`],'Gauge + 1 bar atmospheric.');
+  add(`A flat hatch of ${A} m² sits at the instrument depth. What force does the water’s gauge pressure exert on it?`,`${N(10*h*A)} kN`,[`${N(h*A)} kN`,`${N(10*(h+10)*A)} kN`,`${N(100*h*A)} kN`],`Gauge ${h/10} bar = ${N(10000*h)} Pa; × ${A} m².`);
+  return {title:'Hydrostatics',html,pool}}});

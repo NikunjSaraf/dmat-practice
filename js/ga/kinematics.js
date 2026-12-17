@@ -1,0 +1,37 @@
+// Motion on a test track — Physics
+registerGA({id:'kin',area:'Physics',build(r){
+  const a=pick(r,[2,3,4,5]),t=pick(r,[4,5,6,8,10]),d=pick(r,[4,5,8,10]),tc=pick(r,[10,20,30]),tr=pick(r,[0.5,1]);const v=a*t;
+  const sa=a*t*t/2,sb=v*v/(2*d),sc=v*tc;
+  const html=`<p>A test vehicle starts from rest on a straight track. It accelerates uniformly with acceleration a for a time t, then cruises at the speed reached for ${tc} s, and finally brakes uniformly with deceleration d until it stops.</p><p>For uniform acceleration from rest: v = a·t and distance s = ½·a·t²; the speed needed takes v²/(2a) of track. Average speed during uniform acceleration from rest is v/2. For braking from speed v with constant deceleration d, the stopping time is v/d and the braking distance is v²/(2d). On a speed–time graph, the slope is the acceleration and the area underneath is the distance. 1 m/s = 3.6 km/h.</p>`+tbl([['Acceleration a',`${a} m/s²`],['Acceleration time t',`${t} s`],['Cruising time',`${tc} s`],['Braking deceleration d',`${d} m/s²`]],['Quantity','Value']);
+  const {pool,add}=poolOf(r);
+  add('What speed does the vehicle reach at the end of the acceleration phase?',`${v} m/s`,[`${v/2} m/s`,`${a+t} m/s`,`${v*2} m/s`],`a·t = ${a}·${t}.`);
+  add('What is that speed in km/h?',`${N(v*3.6)} km/h`,[`${N(v/3.6)} km/h`,`${v} km/h`,`${N(v*36)} km/h`],'× 3.6.');
+  add('What distance is covered during the acceleration phase?',`${sa} m`,[`${a*t*t} m`,`${v} m`,`${a*t*t/4} m`],`½·${a}·${t}².`);
+  add('What is the average speed during the acceleration phase?',`${v/2} m/s`,[`${v} m/s`,`${v/4} m/s`,`${a} m/s`],'v/2 from rest.');
+  add('What is the speed halfway through the acceleration time?',`${v/2} m/s`,[`${v/4} m/s`,`${v} m/s`,`${N(v/Math.SQRT2)} m/s`],'Speed grows linearly.');
+  add('What distance is covered in the first half of the acceleration time?',`${N(sa/4)} m`,[`${N(sa/2)} m`,`${sa} m`,`${N(sa*3/4)} m`],'s ∝ t²: (1/2)² = 1/4.');
+  add(`How long does it take to reach ${v/2} m/s?`,`${t/2} s`,[`${t} s`,`${t/4} s`,`${v/2} s`],'Half the speed, half the time.');
+  add(`How much track is needed to reach ${v/2} m/s?`,`${N((v/2)**2/(2*a))} m`,[`${N(sa/2)} m`,`${sa} m`,`${N(v/2*t)} m`],'u²/(2a).');
+  add('When is the speed one quarter of v?',`${N(t/4)} s after starting`,[`${N(t/2)} s after starting`,`${N(t/16)} s after starting`,`${t} s after starting`],'Speed is proportional to time.');
+  add('What distance is covered while cruising?',`${sc} m`,[`${v} m`,`${N(sc/2)} m`,`${tc} m`],`${v}·${tc}.`);
+  add('What is the acceleration while cruising?','0 m/s²',[`${a} m/s²`,`${v} m/s²`,`${-d} m/s²`],'Constant speed.');
+  add('How long does braking take?',`${N(v/d)} s`,[`${N(v*d)} s`,`${N(v/d/2)} s`,`${N(d/v)} s`],`v/d.`);
+  add('What is the braking distance?',`${N(sb)} m`,[`${N(v*v/d)} m`,`${N(v/(2*d))} m`,`${N(v*d/2)} m`],'v²/(2d).');
+  add('What is the average speed during braking?',`${v/2} m/s`,[`${v} m/s`,`${d} m/s`,`${v/4} m/s`],'Uniform deceleration to zero.');
+  add('What is the speed 1 s after braking starts?',`${v-d} m/s`,[`${v} m/s`,`${v+d} m/s`,`${N(v/2)} m/s`],'v − d·1.');
+  add('What is the total distance of the run?',`${N(sa+sc+sb)} m`,[`${N(sa+sb)} m`,`${N(sa+sc)} m`,`${N(sc+sb)} m`],'Accelerate + cruise + brake.');
+  add('What is the total time of the run?',`${N(t+tc+v/d)} s`,[`${t+tc} s`,`${N(t+v/d)} s`,`${N(t+tc+d)} s`],'t + cruising + v/d.');
+  add('If the cruising speed were doubled with the same deceleration, how would the braking distance change?','It would be four times as long',['It would double','It would stay the same','It would halve'],'∝ v².');
+  add('If the deceleration were doubled, how would the braking distance change?','It would halve',['It would double','It would quarter','It would stay the same'],'∝ 1/d.');
+  add('If the deceleration were doubled, how would the braking time change?','It would halve',['It would double','It would quarter','It would stay the same'],'t = v/d.');
+  add('If the acceleration were doubled for the same time, how would the final speed change?','It would double',['It would quadruple','It would stay the same','It would halve'],'v = a·t.');
+  add('If the acceleration were doubled for the same time, how would the acceleration distance change?','It would double',['It would quadruple','It would stay the same','It would halve'],'s ∝ a.');
+  add('If the acceleration time were doubled, how would the acceleration distance change?','It would be four times as long',['It would double','It would stay the same','It would halve'],'s ∝ t².');
+  add(`A driver reacts after ${tr} s before braking from ${v} m/s. How far does the vehicle travel during the reaction time?`,`${N(v*tr)} m`,[`${N(sb)} m`,`${N(v*tr/2)} m`,`${N(a*tr)} m`],'Constant speed during reaction.');
+  add(`What is the total stopping distance including a ${tr} s reaction time?`,`${N(v*tr+sb)} m`,[`${N(sb)} m`,`${N(v*tr)} m`,`${N(v*tr+v*v/d)} m`],'Reaction distance + braking distance.');
+  add('How does the braking distance compare with the acceleration distance?',`It is ${N(a/d)} times as long`,[`It is ${N(d/a)} times as long`,'They are equal',`It is ${N(2*a/d)} times as long`],`(v²/2d)/(½at²) = a/d.`);
+  add('On a speed–time graph, what does the slope represent?','The acceleration',['The distance','The speed','The time'],'Stated in the text.');
+  add('On a speed–time graph, what does the area under the line represent?','The distance travelled',['The acceleration','The average speed','The time'],'Stated in the text.');
+  add('During braking, how does the acceleration point relative to the motion?','Opposite to the motion',['In the same direction as the motion','Sideways','It is zero'],'The vehicle slows down.');
+  add('What does an acceleration of 1 m/s² mean?','The speed changes by 1 m/s every second',['The vehicle moves 1 m every second','The speed is 1 m/s','The distance grows by 1 m²'],'Unit: (m/s) per s.');
+  return {title:'Motion on a test track',html,pool}}});

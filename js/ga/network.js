@@ -1,0 +1,37 @@
+// Data transfer times — Computational sciences
+registerGA({id:'net',area:'Computational sciences',build(r){
+  const MB=pick(r,[50,100,200,400,500]),bw=pick(r,[20,40,50,100]),k=pick(r,[5,10,20]),cmp=pick(r,[2,4,5]),Bps=pick(r,[5,10,25]);
+  const t=MB*8/bw;
+  const html=`<p>A research group uploads measurement files to a server. File sizes are given in megabytes (MB) and the connection speed (bandwidth) in megabits per second (Mbit/s). One byte has 8 bits, so 1 MB = 8 Mbit. Use decimal units: 1 GB = 1,000 MB, 1 TB = 1,000 GB, 1 Gbit/s = 1,000 Mbit/s, 1 Mbit/s = 1,000 kbit/s (some systems instead use binary units, where 1 MiB = 1,048,576 bytes). Transfer time = data size ÷ speed. Compressing a file to 1/c of its size (compression ratio c : 1) reduces the data to send. <b>Latency</b> is the delay before data starts arriving; for many small files it can matter more than bandwidth. Unless stated, ignore latency and protocol overhead.</p>`+tbl([['File size',`${MB} MB`],['Upload speed',`${bw} Mbit/s`]],['Item','Value']);
+  const {pool,add}=poolOf(r);
+  add('How many megabits does one file contain?',`${MB*8} Mbit`,[`${MB} Mbit`,`${MB/8} Mbit`,`${MB*1000} Mbit`],'× 8.');
+  add('How long does uploading one file take?',`${N(t)} s`,[`${N(MB/bw)} s`,`${N(t*8)} s`,`${N(bw/MB)} s`],`${MB*8} Mbit ÷ ${bw} Mbit/s.`);
+  add(`How long does uploading ${k} files take?`,`${N(t*k)} s`,[`${N(t)} s`,`${N(MB*k/bw)} s`,`${N(t*k/8)} s`],`${k} × ${N(t)} s.`);
+  add(`How many minutes does uploading ${k} files take?`,`${N(t*k/60)} min`,[`${N(t*k)} min`,`${N(t/60)} min`,`${N(MB*k/bw/60)} min`],'Seconds ÷ 60.');
+  add('How many files can be uploaded per minute?',`${N(60/t)}`,[`${N(t/60)}`,`${N(60*bw/MB)}`,`${N(60/t*8)}`],'60 s ÷ time per file.');
+  add(`What is the total size of ${k} files in GB?`,`${N(MB*k/1000)} GB`,[`${N(MB*k/100)} GB`,`${N(MB*k*8/1000)} GB`,`${N(MB*k)} GB`],'÷ 1,000.');
+  add('How many megabytes per second does the connection carry?',`${N(bw/8)} MB/s`,[`${bw} MB/s`,`${bw*8} MB/s`,`${N(bw/1000)} MB/s`],'÷ 8.');
+  add('What is the upload speed in kbit/s?',`${N(bw*1000)} kbit/s`,[`${bw} kbit/s`,`${N(bw*8)} kbit/s`,`${N(bw/1000)} kbit/s`],'× 1,000.');
+  add('How long does uploading 1 GB take?',`${N(8000/bw)} s`,[`${N(1000/bw)} s`,`${N(8/bw)} s`,`${N(8000*bw)} s`],'8,000 Mbit ÷ speed.');
+  add('What speed would upload one file in 10 seconds?',`${N(MB*8/10)} Mbit/s`,[`${N(MB/10)} Mbit/s`,`${N(MB*80)} Mbit/s`,`${bw} Mbit/s`],'Size in Mbit ÷ 10 s.');
+  add('How much data, in GB, can be uploaded in one hour?',`${N(bw*3600/8/1000)} GB`,[`${N(bw*3600/1000)} GB`,`${N(bw*60/8/1000)} GB`,`${N(bw*3600*8/1000)} GB`],'× 3,600 s ÷ 8 ÷ 1,000.');
+  add('How much data, in GB, can be uploaded in one day?',`${N(bw*86400/8/1000)} GB`,[`${N(bw*86400/1000)} GB`,`${N(bw*24/8)} GB`,`${N(bw*3600/8/1000)} GB`],'× 86,400 s ÷ 8 ÷ 1,000.');
+  add('If the upload speed doubles, how does the time for one file change?','It halves',['It doubles','It stays the same','It falls to a quarter'],'Time ∝ 1/speed.');
+  add('If the upload speed halves, how does the time for one file change?','It doubles',['It halves','It stays the same','It quadruples'],'Time ∝ 1/speed.');
+  add('If the file size doubles, how does the upload time change?','It doubles',['It halves','It stays the same','It quadruples'],'Time ∝ size.');
+  add(`Files are compressed to 1/${cmp} of their size before upload. How long does one file take?`,`${N(t/cmp)} s`,[`${N(t*cmp)} s`,`${N(t)} s`,`${N(MB/cmp/bw)} s`],`${cmp}-fold less data.`);
+  add(`A file shrinks from ${MB} MB to ${N(MB/cmp)} MB. What is the compression ratio?`,`${cmp} : 1`,[`1 : ${cmp}`,`${N(MB/cmp)} : 1`,`${MB} : 1`],'Original ÷ compressed.');
+  add('Two files are uploaded at the same time, sharing the connection equally. How long does each take?',`${N(2*t)} s`,[`${N(t)} s`,`${N(t/2)} s`,`${N(4*t)} s`],'Each gets half the bandwidth.');
+  add('Protocol overhead uses 20% of the bandwidth. How long does one file take?',`${N(t/0.8)} s`,[`${N(t*1.2)} s`,`${N(t*0.8)} s`,`${N(t)} s`],'Effective speed 0.8 × bandwidth.');
+  add('Why must file sizes in MB be multiplied by 8 before dividing by the speed?','Sizes are in bytes, speeds in bits',['To convert seconds to minutes','To account for latency','Because 1 GB = 8 MB'],'1 byte = 8 bits.');
+  add('How many bits are there in one byte?','8',['10','16','1,000'],'Stated in the text.');
+  add('How many Mbit/s is 1 Gbit/s?','1,000',['8','100','1,024'],'Decimal units.');
+  add('How many GB is 1 TB?','1,000 GB',['100 GB','1,024 MB','8 GB'],'Decimal units.');
+  add('How many bytes is 1 MiB in binary units?','1,048,576',['1,000,000','8,000,000','1,024'],'2²⁰ bytes.');
+  add('How many MB/s does a 100 Mbit/s connection carry?','12.5 MB/s',['100 MB/s','800 MB/s','10 MB/s'],'100 ÷ 8.');
+  add(`A tool reports a speed of ${Bps} MB/s. What is that in Mbit/s?`,`${Bps*8} Mbit/s`,[`${Bps} Mbit/s`,`${N(Bps/8)} Mbit/s`,`${Bps*1000} Mbit/s`],'× 8.');
+  add('Which unit measures a data rate?','Mbit/s',['MB','GB','kWh'],'Amount per second.');
+  add('What is latency?','The delay before data starts arriving',['The amount of data per second','The size of a file','The compression ratio'],'Stated in the text.');
+  add('For uploading thousands of very small files, which factor often dominates the total time?','Latency',['Bandwidth','File compression ratio','The number of bits per byte'],'Each file adds a fixed delay.');
+  add('What is the main benefit of compressing files before upload?','Less data to send, so shorter upload times',['Faster processors','Lower latency only','Larger files'],'Time ∝ data size.');
+  return {title:'Data transfer times',html,pool}}});

@@ -1,0 +1,37 @@
+// Solutions and dilution — Natural sciences
+registerGA({id:'chem',area:'Natural sciences',build(r){
+  const N=v=>typeof v==='number'?(Math.round(v*10000)/10000).toLocaleString('en-US',{maximumFractionDigits:4}):String(v);
+  const m=pick(r,[4,8,10,20,40]),V=pick(r,[0.5,1,2]),Mm=40;const n=m/Mm,c=n/V,f=pick(r,[2,4,5,10]),ch=pick(r,[0.5,1]),V2=pick(r,[0.5,1,2]),c2=c/pick(r,[2,4,5]);
+  const html=`<p>A chemistry lab prepares sodium hydroxide (NaOH) solutions. The molar mass of NaOH is 40 g/mol (Na 23 + O 16 + H 1). The amount of substance is n = m/M. The molar concentration is c = n/V in mol/L (also written M); the mass concentration is m/V in g/L. When a solution is diluted with water, the amount of solute stays constant: c₁V₁ = c₂V₂. Pouring out part of a solution leaves its concentration unchanged.</p><p>NaOH solutions are basic (pH above 7). NaOH reacts with hydrochloric acid in a 1:1 molar ratio: NaOH + HCl → NaCl + H₂O. The molar mass of NaCl is 58.5 g/mol.</p>`+tbl([['Mass of NaOH dissolved',`${m} g`],['Final solution volume',`${V} L`]],['Item','Value']);
+  const {pool,add}=poolOf(r);
+  add('How many moles of NaOH are dissolved?',`${N(n)} mol`,[`${N(m*Mm)} mol`,`${N(n*2)} mol`,`${N(Mm/m)} mol`],`${m}/40.`);
+  add('What is the molar concentration of the solution?',`${N(c)} mol/L`,[`${N(n*V)} mol/L`,`${N(c*2)} mol/L`,`${N(m/V)} mol/L`],`${N(n)}/${V}.`);
+  add('What is the mass concentration of the solution?',`${N(m/V)} g/L`,[`${N(c)} g/L`,`${N(m*V)} g/L`,`${N(m/V/40)} g/L`],`${m} g / ${V} L.`);
+  add('What is the concentration in mmol/L?',`${N(c*1000)} mmol/L`,[`${N(c)} mmol/L`,`${N(c*100)} mmol/L`,`${N(c/1000)} mmol/L`],'1 mol = 1,000 mmol.');
+  add(`The solution is diluted to ${f} times its volume. What is the new concentration?`,`${N(c/f)} mol/L`,[`${N(c*f)} mol/L`,`${N(c-f/10)} mol/L`,`${N(c)} mol/L`],`c/${f}.`);
+  add(`How much water must be added to dilute the solution to ${f} times its volume?`,`${N(V*(f-1))} L`,[`${N(V*f)} L`,`${N(V/f)} L`,`${N(V*(f+1))} L`],`Final ${N(V*f)} L − ${V} L.`);
+  add('What dilution factor turns the solution into one tenth of its concentration?','10',['0.1','9','100'],'c₂ = c₁/10.');
+  add(`How much of this solution is needed to make ${V2} L of a ${N(c2)} mol/L solution?`,`${N(c2*V2/c)} L`,[`${N(c*V2/c2)} L`,`${N(c2*V2)} L`,`${V2} L`],`V₁ = c₂V₂/c₁ = ${N(c2)}·${V2}/${N(c)}.`);
+  add('Equal volumes of the solution and pure water are mixed. What is the new concentration?',`${N(c/2)} mol/L`,[`${N(c)} mol/L`,`${N(c*2)} mol/L`,`${N(c/4)} mol/L`],'Volume doubles, moles stay.');
+  add(`Equal volumes of this solution and a ${N(3*c)} mol/L NaOH solution are mixed. What is the concentration?`,`${N(2*c)} mol/L`,[`${N(4*c)} mol/L`,`${N(3*c)} mol/L`,`${N(c)} mol/L`],'Average of the two for equal volumes.');
+  add('During dilution, which quantity stays constant?','The amount of NaOH in moles',['The concentration','The volume','The pH'],'Only water is added.');
+  add('Half of the solution is poured away. What happens to its concentration?','It stays the same',['It halves','It doubles','It becomes zero'],'Both moles and volume halve.');
+  add('Half of the solution is poured away. How many moles of NaOH remain?',`${N(n/2)} mol`,[`${N(n)} mol`,`${N(n*2)} mol`,`${N(c/2)} mol`],'Half the moles.');
+  add('If twice the mass were dissolved in the same volume, the concentration would…','Double',['Halve','Stay the same','Quadruple'],'c ∝ n.');
+  add('If the same mass were dissolved in twice the volume, the concentration would…','Halve',['Double','Stay the same','Quadruple'],'c ∝ 1/V.');
+  add('How many moles of NaOH are in 250 mL of the solution?',`${N(c*0.25)} mol`,[`${N(c*250)} mol`,`${N(c/0.25)} mol`,`${N(n)} mol`],'c × 0.25 L.');
+  add('What mass of NaOH is in 100 mL of the solution?',`${N(c*0.1*40)} g`,[`${N(c*0.1)} g`,`${N(c*40)} g`,`${N(m/10*V)} g`],'c × 0.1 L × 40 g/mol.');
+  add(`Which mass of NaOH would make 1 L of a ${N(2*c)} mol/L solution?`,`${N(2*c*40)} g`,[`${N(2*c)} g`,`${N(c*40)} g`,`${N(2*c*40/V)} g`],'n × 40.');
+  add('Which mass of NaOH would make 0.5 L of a solution with the same concentration?',`${N(c*0.5*40)} g`,[`${N(c*40)} g`,`${N(c*0.5)} g`,`${m} g`],'c × 0.5 × 40.');
+  add('How many moles of HCl are needed to neutralise the whole solution?',`${N(n)} mol`,[`${N(n*2)} mol`,`${N(n/2)} mol`,`${N(c)} mol`],'1:1 ratio.');
+  add(`What volume of ${ch} mol/L HCl neutralises the whole solution?`,`${N(n/ch)} L`,[`${N(n*ch)} L`,`${N(V)} L`,`${N(ch/n)} L`],`${N(n)} mol / ${ch} mol/L.`);
+  add('How many moles of NaCl form when the solution is exactly neutralised?',`${N(n)} mol`,[`${N(n/2)} mol`,`${N(n*2)} mol`,'0 mol'],'1:1:1.');
+  add('What mass of NaCl forms when the solution is exactly neutralised?',`${N(n*58.5)} g`,[`${N(n*40)} g`,`${N(m)} g`,`${N(n*58.5*2)} g`],`${N(n)} mol × 58.5 g/mol.`);
+  add('What are the products of the neutralisation?','Sodium chloride and water',['Sodium and chlorine gas','Hydrogen gas and salt','Only water'],'NaOH + HCl → NaCl + H₂O.');
+  add('What is the pH of the NaOH solution?','Above 7',['Exactly 7','Below 7','It has no pH'],'NaOH is a base.');
+  add('Which atoms give NaOH its molar mass of 40 g/mol?','Na 23 + O 16 + H 1',['Na 20 + O 20','Na 23 + O 17','Na 11 + O 8 + H 1'],'Stated in the text.');
+  add('In which unit is molar mass given?','g/mol',['mol/L','g/L','mol/g'],'Mass per amount of substance.');
+  add('What does "2 M" mean for a solution?','2 mol of solute per litre of solution',['2 g per litre','2 mol per kilogram of water','2 molecules per litre'],'M = mol/L.');
+  add('What is 500 mL in litres?','0.5 L',['5 L','0.05 L','50 L'],'1 L = 1,000 mL.');
+  add(`A solution of 0.4 mol/L is diluted from 1 L to 4 L. What is the new concentration?`,'0.1 mol/L',['1.6 mol/L','0.4 mol/L','0.25 mol/L'],'c₁V₁/V₂ = 0.4·1/4.');
+  return {title:'Solutions and dilution',html,pool}}});

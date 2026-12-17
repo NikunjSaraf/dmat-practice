@@ -1,0 +1,36 @@
+// Financial ratios — Business administration
+registerGA({id:'acct',area:'Business administration',build(r){
+  const CL=pick(r,[200,250,400,500]),cr=pick(r,[0.8,1.5,2,2.5]),CA=CL*cr,E=pick(r,[1000,1200,1600,2000]),de=pick(r,[0.5,1,1.5]),TL=E*de,R=pick(r,[2000,4000,5000]),gm=pick(r,[30,40,50]),GP=R*gm/100,roe=pick(r,[5,10,15]),NI=E*roe/100,TA=TL+E;
+  const html=`<p>A manufacturing firm reports the following figures (thousand €) for the past year. The <b>balance sheet</b> shows assets, liabilities and equity at one point in time, with total assets = total liabilities + equity. The <b>income statement</b> shows revenue, costs and profit over the year. Gross profit = revenue − cost of goods sold; net income is what remains after all expenses.</p><p>Analysts use ratios to compare firms of different sizes: <b>current ratio</b> = current assets ÷ current liabilities (ability to pay debts due within a year; below 1 signals possible liquidity problems); <b>debt-to-equity</b> = total liabilities ÷ equity (higher means more borrowed money and more financial risk); <b>gross margin</b> = gross profit ÷ revenue; <b>net margin</b> = net income ÷ revenue; <b>return on equity</b> (ROE) = net income ÷ equity; <b>return on assets</b> (ROA) = net income ÷ total assets.</p>`+tbl([['Current assets',N(CA)],['Current liabilities',N(CL)],['Total liabilities',N(TL)],['Equity',N(E)],['Revenue',N(R)],['Gross profit',N(GP)],['Net income',N(NI)]],['Item','Thousand €']);
+  const {pool,add}=poolOf(r);const P=v=>`${N(v)}%`;
+  add('What is the current ratio?',N(cr),[N(CL/CA),N(cr*2),N(CA-CL)],`${N(CA)} ÷ ${N(CL)}.`);
+  add('What is the debt-to-equity ratio?',N(de),[N(E/TL),N(TL/TA),N(de+1)],`${N(TL)} ÷ ${N(E)}.`);
+  add('What is the gross margin?',P(gm),[P(NI/R*100),P(100-gm),P(GP/E*100)],`${N(GP)} ÷ ${N(R)}.`);
+  add('What is the net margin?',P(NI/R*100),[P(gm),P(roe),P(NI/E*50)],`${N(NI)} ÷ ${N(R)}.`);
+  add('What is the return on equity?',P(roe),[P(NI/R*100),P(NI/TA*100),P(roe*2)],`${N(NI)} ÷ ${N(E)}.`);
+  add('What are total assets?',`${N(TA)} thousand €`,[`${N(CA)} thousand €`,`${N(TL)} thousand €`,`${N(TA+CA)} thousand €`],'Liabilities + equity.');
+  add('What is the return on assets?',P(NI/TA*100),[P(roe),P(NI/R*100),P(NI/CA*100)],`${N(NI)} ÷ ${N(TA)}.`);
+  add('What share of total assets is financed by debt (debt ratio)?',P(TL/TA*100),[P(de*100),P(E/TA*100),P(TL/CA*100)],`${N(TL)} ÷ ${N(TA)}.`);
+  add('What share of total assets is financed by equity?',P(E/TA*100),[P(TL/TA*100),P(E/TL*100),'100%'],`${N(E)} ÷ ${N(TA)}.`);
+  add('What is the working capital (current assets − current liabilities)?',`${N(CA-CL)} thousand €`,[`${N(CA+CL)} thousand €`,`${N(CL-CA)} thousand €`,`${N(CA)} thousand €`],`${N(CA)} − ${N(CL)}.`);
+  add('What is the cost of goods sold?',`${N(R-GP)} thousand €`,[`${N(GP)} thousand €`,`${N(R-NI)} thousand €`,`${N(R)} thousand €`],'Revenue − gross profit.');
+  add('How much do expenses between gross profit and net income amount to?',`${N(GP-NI)} thousand €`,[`${N(R-NI)} thousand €`,`${N(GP)} thousand €`,`${N(NI)} thousand €`],'Gross profit − net income.');
+  add('What is the asset turnover (revenue ÷ total assets)?',N(R/TA),[N(TA/R),N(R/E),N(NI/TA)],`${N(R)} ÷ ${N(TA)}.`);
+  add(cr<1?'What does the current ratio suggest?':'If current liabilities doubled with nothing else changing, what would the current ratio be?',cr<1?'The firm may struggle to pay its short-term obligations':N(cr/2),cr<1?['The firm is highly profitable','The firm has no debt','The firm has too much equity']:[N(cr*2),N(cr),N(cr-1)],cr<1?'Current assets do not cover current liabilities.':'Doubling the denominator halves the ratio.');
+  add('If net income doubled with equity unchanged, what would ROE be?',P(2*roe),[P(roe),P(roe/2),P(roe+2)],'ROE ∝ net income.');
+  add('If revenue rose 10% with the same gross margin, what would gross profit be?',`${N(GP*1.1)} thousand €`,[`${N(GP)} thousand €`,`${N(GP+10)} thousand €`,`${N(R*1.1)} thousand €`],'10% more.');
+  add('If no dividends are paid, what would equity be after adding this year’s net income?',`${N(E+NI)} thousand €`,[`${N(E)} thousand €`,`${N(E-NI)} thousand €`,`${N(E+GP)} thousand €`],'Retained profit adds to equity.');
+  add('The firm repays some short-term debt using cash. What happens?','Current assets and current liabilities both fall',['Only current assets fall','Equity falls','Revenue falls'],'Cash out, debt down.');
+  add('A second firm has an ROE of 20%. Compared with this firm, it earns…',roe<20?'More profit per euro of equity':'Less profit per euro of equity',[roe<20?'Less profit per euro of equity':'More profit per euro of equity','The same profit per euro of equity','More revenue in total'],`This firm: ${roe}%.`);
+  add('A higher debt-to-equity ratio usually means…','More financial risk from borrowing',['Less financial risk','Higher gross margin','More cash'],'Stated in the text.');
+  add('Which is a current asset?','Inventory',['A factory building','A long-term bank loan','Share capital'],'Converted to cash within a year.');
+  add('What are current liabilities?','Obligations due within one year',['Assets owned for many years','The owners’ capital','Revenue earned this year'],'Stated in the text.');
+  add('What is the accounting equation?','Assets = liabilities + equity',['Assets = revenue − costs','Equity = assets + liabilities','Liabilities = assets + equity'],'Stated in the text.');
+  add('How does net margin differ from gross margin?','Net margin is after all expenses, gross margin only after cost of goods sold',['They are the same','Gross margin includes taxes','Net margin ignores costs'],'Definitions.');
+  add('Why do analysts use ratios rather than raw figures to compare firms?','Ratios allow comparison between firms of different sizes',['Ratios are always larger','Raw figures are secret','Ratios remove all risk'],'Stated in the text.');
+  add('Where is net income reported?','On the income statement',['On the balance sheet only','In the current ratio','In the debt ratio'],'Profit over a period.');
+  add('Which statement covers a single point in time?','The balance sheet',['The income statement','Both','Neither'],'Stated in the text.');
+  add('Which ratio measures profit relative to the owners’ investment?','Return on equity',['Current ratio','Gross margin','Debt-to-equity'],'Net income ÷ equity.');
+  add('Which ratio measures short-term liquidity?','Current ratio',['Return on equity','Net margin','Asset turnover'],'Current assets ÷ current liabilities.');
+  add('Can a profitable firm still run short of cash?','Yes, profit and cash flow differ in timing',['No, profit always equals cash','Only if it has no debt','Only if revenue falls'],'For example, customers may pay late.');
+  return {title:'Financial ratios',html,pool}}});

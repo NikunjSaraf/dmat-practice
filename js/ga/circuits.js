@@ -1,0 +1,37 @@
+// Resistor circuits — Engineering
+registerGA({id:'circ',area:'Engineering',build(r){
+  const [R1,R2,Rp]=pick(r,[[3,6,2],[4,12,3],[6,12,4],[10,15,6],[20,30,12],[12,24,8]]);const k=pick(r,[1,2,3]);const U=k*(R1+R2);const I=U/(R1+R2);
+  const html=`<p>In a simple DC circuit, Ohm's law states U = R·I (volts = ohms × amperes). Resistors in <b>series</b> add: R = R₁ + R₂; the same current flows through each, and the supply voltage divides in proportion to the resistances, the voltages adding up to the supply. Resistors in <b>parallel</b> share the same voltage; their combined resistance is R = R₁R₂/(R₁ + R₂), which is smaller than either, and the branch currents add up to the total current. Electrical power is P = U·I = I²R = U²/R; energy = power × time.</p>`+tbl([['Supply voltage U',`${U} V`],['Resistor R₁',`${R1} Ω`],['Resistor R₂',`${R2} Ω`]],['Component','Value']);
+  const {pool,add}=poolOf(r);
+  add('What is the total resistance with R₁ and R₂ in series?',`${R1+R2} Ω`,[`${Rp} Ω`,`${R1*R2} Ω`,`${R2-R1} Ω`],'Series resistances add.');
+  add('What current flows in the series circuit?',`${N(I)} A`,[`${N(U/Rp)} A`,`${N(U/R1)} A`,`${N(U*(R1+R2))} A`],`${U}/${R1+R2}.`);
+  add('In series, what is the voltage across R₁?',`${N(I*R1)} V`,[`${N(I*R2)} V`,`${U} V`,`${N(U/2)} V`],'I·R₁.');
+  add('In series, what is the voltage across R₂?',`${N(I*R2)} V`,[`${N(I*R1)} V`,`${U} V`,`${N(U/2)} V`],'I·R₂.');
+  const gg=(x,y)=>y?gg(y,x%y):x,G=gg(R1,R2);
+  add('In series, what is the ratio of the voltage across R₁ to that across R₂?',`${R1/G} : ${R2/G}`,[`${R2/G} : ${R1/G}`,'1 : 1',`${R1/G} : ${R1/G+R2/G}`],'Voltages divide in proportion to resistance.');
+  add('In series, what do the voltages across R₁ and R₂ add up to?',`${U} V`,[`${N(U/2)} V`,`${2*U} V`,`${N(I*R1)} V`],'They sum to the supply voltage.');
+  add('What total power does the series circuit draw?',`${N(U*I)} W`,[`${N(U*U/Rp)} W`,`${N(I*R1)} W`,`${N(U/I)} W`],'U·I.');
+  add('In series, what power is dissipated in R₁?',`${N(I*I*R1)} W`,[`${N(I*I*R2)} W`,`${N(U*I)} W`,`${N(U*U/R1)} W`],'I²R₁.');
+  add('In series, which resistor dissipates more power?','R₂, the larger resistor',['R₁, the smaller resistor','Both the same','Neither'],'Same current: P = I²R grows with R.');
+  add('In series, how much energy does the circuit use in 2 hours?',`${N(U*I*2)} Wh`,[`${N(U*I)} Wh`,`${N(U*I/2)} Wh`,`${N(U*I*120)} Wh`],'Power × time.');
+  add('What is the combined resistance with R₁ and R₂ in parallel?',`${Rp} Ω`,[`${R1+R2} Ω`,`${N((R1+R2)/2)} Ω`,`${R1} Ω`],`${R1}·${R2}/(${R1}+${R2}).`);
+  add('In parallel, what total current flows from the supply?',`${N(U/Rp)} A`,[`${N(I)} A`,`${N(U/R1)} A`,`${N(U/(R1+R2))} A`],`U/${Rp}.`);
+  add('In parallel, what current flows through R₁?',`${N(U/R1)} A`,[`${N(U/R2)} A`,`${N(U/Rp)} A`,`${N(I)} A`],'Full voltage across R₁.');
+  add('In parallel, what current flows through R₂?',`${N(U/R2)} A`,[`${N(U/R1)} A`,`${N(U/Rp)} A`,`${N(I)} A`],'Full voltage across R₂.');
+  add('In parallel, what total power is drawn?',`${N(U*U/Rp)} W`,[`${N(U*I)} W`,`${N(U*U/(R1+R2))} W`,`${N(U*U/R1)} W`],'U²/R.');
+  add('In parallel, which resistor dissipates more power?','R₁, the smaller resistor',['R₂, the larger resistor','Both the same','Neither'],'Same voltage: P = U²/R is larger for smaller R.');
+  add('Which statement about the parallel connection is correct?','Both resistors have the full supply voltage',['Both carry the same current','Combined resistance exceeds R₂','R₂ carries more current than R₁'],'Voltage is shared in parallel.');
+  add('In parallel, how do the branch currents relate to the total current?','They add up to it',['Each equals it','They are equal to each other','They cancel'],'Stated in the text.');
+  add('Which connection of R₁ and R₂ has the lower total resistance?','Parallel',['Series','They are equal','It depends on the voltage'],'Parallel resistance is below either resistor.');
+  add('If the supply voltage doubles, what happens to the series current?','It doubles',['It halves','It quadruples','It stays the same'],'I = U/R.');
+  add('If the supply voltage halves, what happens to the series power?','It falls to a quarter',['It halves','It stays the same','It doubles'],'P = U²/R.');
+  add('If both resistances double in the series circuit, what happens to the current?','It halves',['It doubles','It stays the same','It quarters'],'R doubles.');
+  add('A third resistor is added in series. What happens to the current?','It decreases',['It increases','It stays the same','It becomes zero'],'Total resistance grows.');
+  add('A third resistor is added in parallel. What happens to the total resistance?','It decreases',['It increases','It stays the same','It doubles'],'Another path for current.');
+  add('In the series circuit, R₂ is disconnected (open circuit). What current flows?','0 A',[`${N(I)} A`,`${N(U/R1)} A`,`${N(U/R2)} A`],'The single path is broken.');
+  add('In parallel, R₁ is disconnected. What happens to the current through R₂?','It stays the same',['It doubles','It becomes zero','It halves'],'R₂ still has the full voltage.');
+  add('What is the resistance of two R₁ resistors in parallel?',`${N(R1/2)} Ω`,[`${2*R1} Ω`,`${R1} Ω`,`${N(R1/4)} Ω`],'Equal resistors in parallel: R/2.');
+  add('What is the resistance of two R₁ resistors in series?',`${2*R1} Ω`,[`${N(R1/2)} Ω`,`${R1} Ω`,`${R1*R1} Ω`],'They add.');
+  add('What total series resistance would make the current twice as large?',`${N((R1+R2)/2)} Ω`,[`${2*(R1+R2)} Ω`,`${Rp} Ω`,`${R1} Ω`],'R = U/(2I).');
+  add('Which unit equals one volt per ampere?','Ohm',['Watt','Joule','Coulomb'],'R = U/I.');
+  return {title:'Resistor circuits',html,pool}}});

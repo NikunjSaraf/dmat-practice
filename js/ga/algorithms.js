@@ -1,0 +1,37 @@
+// Search algorithms and binary — Computational sciences
+registerGA({id:'algo',area:'Computational sciences',build(r){
+  const k=pick(r,[10,12,16,20]),n=2**k,m=pick(r,[37,45,52,90,100,130,300]),bits=Math.ceil(Math.log2(m)),t=pick(r,[2,3,4]),b=pick(r,[5,6,7,8,10]),x=ri(r,10,31);
+  const bin=x.toString(2),y=ri(r,9,30),ybin=y.toString(2);
+  const html=`<p>A software team compares search strategies on a sorted list of n = ${N(n)} records (n = 2^${k}). <b>Linear search</b> checks records one by one; in the worst case it inspects all n records, on average about half. It also works on unsorted lists. <b>Binary search</b> compares the key with the middle record and discards the half that cannot contain it; each comparison halves the remaining range, so about log₂(n) halvings reduce the range to a single record. A <b>hash table</b> finds a record in roughly constant time, independent of n.</p><p>An algorithm with two nested loops over the list needs time proportional to n² ("quadratic"), three nested loops n³ ("cubic"); good sorting algorithms need about n·log₂(n) steps. Computers store numbers in binary: b bits can represent 2ᵇ different values (0 to 2ᵇ − 1), and m distinct values need ⌈log₂ m⌉ bits. One byte = 8 bits; one hexadecimal digit represents 4 bits.</p>`;
+  const {pool,add}=poolOf(r);
+  add('In the worst case, how many records does linear search inspect?',N(n),[`${k}`,N(n/2),N(n*n)],'Every record.');
+  add('On average, about how many records does linear search inspect?',N(n/2),[N(n),`${k}`,N(n/4)],'About half.');
+  add('About how many halvings does binary search need to reach a single record?',`${k}`,[N(n/2),`${2*k}`,`${k*k}`],`log₂(2^${k}).`);
+  add('In the best case, how many comparisons does binary search need?','1',[`${k}`,'0',N(n/2)],'The middle record may be the key.');
+  add('If the list grows to 2n records, how does the number of binary-search halvings change?','It increases by 1',['It doubles','It stays the same','It increases by n'],'log₂(2n) = log₂n + 1.');
+  add('If the list grows to 4n records, how many halvings does binary search need?',`${k+2}`,[`${4*k}`,`${k+4}`,`${2*k}`],'Two doublings.');
+  add('About how many halvings does binary search need for one million records?','20',['1,000','100','1,000,000'],'2²⁰ ≈ 1,000,000.');
+  add('If the list doubles, how does the worst-case time of linear search change?','It doubles',['It increases by 1','It stays the same','It quadruples'],'Proportional to n.');
+  add('How many times fewer steps does binary search need than linear search in the worst case?',`About ${N(n/k)} times fewer`,[`About ${k} times fewer`,'About 2 times fewer',`About ${N(n)} times fewer`],`${N(n)}/${k}.`);
+  add('What must be true of the list for binary search to work?','It must be sorted',['It must have a power-of-two length','It must have no duplicates','It must be on disk'],'Discarding halves relies on order.');
+  add('Can linear search be used on an unsorted list?','Yes',['No','Only if it is short','Only after hashing'],'It checks every record anyway.');
+  add('A list is searched many times. Why might it pay to sort it first?','Each later search can use fast binary search',['Sorting makes linear search exact','Sorting removes duplicates','Sorting reduces the number of records'],'One sort, many fast searches.');
+  add('How does the lookup time of a hash table grow with n?','It stays roughly constant',['It grows linearly','It grows with n²','It grows with log₂ n'],'Stated in the text.');
+  add(`A quadratic algorithm takes 1 second for the list. About how long would it take if n grew ${t}-fold?`,`${t*t} seconds`,[`${t} seconds`,`${2**t} seconds`,`${t*t*t} seconds`],`${t}².`);
+  add('A quadratic algorithm takes 1 second. About how long for half the list?','0.25 seconds',['0.5 seconds','1 second','2 seconds'],'(1/2)².');
+  add('A cubic algorithm’s input doubles. By what factor does its time grow?','8',['2','4','6'],'2³.');
+  add('Two nested loops each run over 1,000 items. About how many steps is that?','1,000,000',['2,000','1,000','10,000'],'1,000².');
+  add('About how many steps does an n·log₂(n) sorting algorithm need for this list?',N(n*k),[N(n),N(n*n),N(k*k)],`${N(n)} × ${k}.`);
+  add('Which running time grows fastest as n becomes large?','2ⁿ',['n²','n·log₂ n','n'],'Exponential beats any power.');
+  add('An algorithm whose running time does not depend on n is called…','Constant time',['Linear time','Quadratic time','Logarithmic time'],'O(1).');
+  add(`How many bits are needed to give each of ${m} sensors a distinct binary ID?`,`${bits}`,[`${bits-1}`,`${bits+1}`,`${m}`],`2^${bits-1} = ${2**(bits-1)} < ${m} ≤ 2^${bits} = ${2**bits}.`);
+  add(`How many different values can ${b} bits represent?`,`${2**b}`,[`${2*b}`,`${b*b}`,`${2**b-1}`],`2^${b}.`);
+  add('What is the largest whole number that 8 bits can represent (starting from 0)?','255',['256','128','8'],'2⁸ − 1.');
+  add('Adding one bit to a code changes the number of possible values how?','It doubles it',['It adds one','It adds eight','It squares it'],'2^(b+1) = 2·2^b.');
+  add(`What is ${x} written in binary?`,bin,[(x+1).toString(2),(x-1).toString(2),bin.split('').reverse().join('')===bin?(x+2).toString(2):bin.split('').reverse().join('')],'Repeated division by 2, remainders read upwards.');
+  add(`What decimal number is the binary ${ybin}?`,`${y}`,[`${y+1}`,`${y-1}`,`${y*2}`],'Add the place values (1, 2, 4, 8, 16…).');
+  add('How many bits are there in 4 bytes?','32',['4','16','8'],'4 × 8.');
+  add('How many bits does one hexadecimal digit represent?','4',['8','16','2'],'16 = 2⁴ values.');
+  add('How many halvings does binary search need on a list of a single record?','0',['1','2','It cannot search it'],'The range is already one record.');
+  add('Which search would you choose for a single lookup in an unsorted list?','Linear search',['Binary search','Neither works','Binary search after reversing'],'Sorting first would cost more than one scan.');
+  return {title:'Search algorithms and binary',html,pool}}});

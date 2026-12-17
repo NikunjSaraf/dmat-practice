@@ -1,0 +1,36 @@
+// Exponential decay and growth — Natural sciences
+registerGA({id:'decay',area:'Natural sciences',build(r){
+  const T=pick(r,[3,5,6,8,12]),N0=pick(r,[800,1600,3200,6400]),dbl=pick(r,[20,30]),B0=pick(r,[100,500]);
+  const html=`<p>A radioactive tracer used in a laboratory decays with a half-life of ${T} hours: after each half-life, half of the remaining nuclei are left. The amount after time t is N(t) = N₀·(1/2)^(t/T). The decay is fastest at the start, when the most nuclei remain; in this ideal model the amount approaches zero but never reaches it.</p><p>A bacterial culture, by contrast, doubles its population every ${dbl} minutes under ideal conditions: B(t) = B₀·2^(t/${dbl}). In real cultures, limited food and space eventually slow the growth. Both processes are exponential: equal time steps multiply the quantity by the same factor. On a logarithmic vertical axis, exponential change appears as a straight line.</p>`+tbl([['Initial tracer amount N₀',`${N0} units`],['Half-life T',`${T} h`],['Initial bacteria B₀',`${B0} cells`],['Doubling time',`${dbl} min`]],['Quantity','Value']);
+  const {pool,add}=poolOf(r);
+  add(`How much tracer remains after ${T} hours?`,`${N0/2} units`,[`${N0/4} units`,`${N0-T} units`,`${N0} units`],'One half-life.');
+  add(`How much tracer remains after ${2*T} hours?`,`${N0/4} units`,[`${N0/2} units`,`${N0/8} units`,`${N0-2*T} units`],'Two half-lives.');
+  add(`How much tracer remains after ${4*T} hours?`,`${N0/16} units`,[`${N0/8} units`,`${N0/4} units`,`${N0/32} units`],'(1/2)⁴.');
+  add(`What fraction remains after ${3*T} hours?`,'1/8',['1/3','1/6','1/9'],'(1/2)³.');
+  add(`What fraction remains after ${5*T} hours?`,'1/32',['1/10','1/25','1/16'],'(1/2)⁵.');
+  add(`What percentage remains after ${4*T} hours?`,'6.25%',['25%','12.5%','4%'],'1/16.');
+  add(`How much tracer has decayed after ${2*T} hours?`,`${3*N0/4} units`,[`${N0/4} units`,`${N0/2} units`,`${N0} units`],'N₀ − N₀/4.');
+  add(`What fraction has decayed after ${3*T} hours?`,'7/8',['1/8','3/4','3/8'],'1 − 1/8.');
+  add(`After ${2*T} hours, what is the ratio of remaining to decayed tracer?`,'1 : 3',['1 : 4','1 : 2','3 : 1'],'1/4 remains, 3/4 decayed.');
+  add('After how many hours has the tracer fallen to 1/16?',`${4*T} h`,[`${16*T} h`,`${8*T} h`,`${2*T} h`],'4 half-lives.');
+  add('After how many hours has the tracer fallen to 1/8?',`${3*T} h`,[`${8*T} h`,`${4*T} h`,`${N(T*1.5)} h`],'3 half-lives.');
+  add('After how many hours is one quarter left?',`${2*T} h`,[`${4*T} h`,`${T} h`,`${N(T/4)} h`],'2 half-lives.');
+  add(`About how much tracer remains after ${N(T/2)} hours?`,`${N(Math.round(N0/Math.SQRT2))} units`,[`${N0*3/4} units`,`${N0/2} units`,`${N0/4} units`],'(1/2)^0.5 ≈ 0.707.');
+  add('Roughly how many half-lives until less than 1% remains?','7',['3','5','100'],'(1/2)⁷ ≈ 0.8%.');
+  add('If the initial amount were doubled, how much would remain after two half-lives?',`${N0/2} units`,[`${N0/4} units`,`${N0} units`,`${N0/8} units`],'2N₀/4.');
+  add(`If the half-life were ${2*T} h instead, how much would remain after ${2*T} hours?`,`${N0/2} units`,[`${N0/4} units`,`${N0} units`,`${N0/8} units`],'Only one half-life has passed.');
+  add(`A second tracer has a half-life of ${2*T} h. After ${2*T} hours, how does its remaining fraction compare with the first tracer?`,'It is twice as large',['It is half as large','It is the same','It is four times as large'],'1/2 versus 1/4.');
+  add('When is the tracer’s decay rate (units lost per hour) highest?','At the start',['Halfway through','At the end','It is constant'],'Most nuclei remain at the start.');
+  add('In the ideal model, does the tracer ever reach exactly zero?','No, it approaches zero',['Yes, after two half-lives','Yes, after ten half-lives','Yes, after one half-life'],'Halving never reaches zero.');
+  add(`How many bacteria are present after ${3*dbl} minutes?`,`${B0*8} cells`,[`${B0*6} cells`,`${B0*3} cells`,`${B0*9} cells`],'Three doublings.');
+  add('How many bacteria are present after one hour?',`${B0*2**(60/dbl)} cells`,[`${B0*60/dbl} cells`,`${B0*2} cells`,`${B0*60} cells`],`${60/dbl} doublings.`);
+  add('After how many minutes are there 16 times as many bacteria?',`${4*dbl} min`,[`${16*dbl} min`,`${8*dbl} min`,`${2*dbl} min`],'2⁴ = 16.');
+  add('How many doubling times until the culture exceeds 1,000 times its start?','10',['100','8','1,000'],'2¹⁰ = 1,024.');
+  add('By what factor does the culture grow in one doubling time?','2',['1/2','10',`${dbl}`],'Definition of doubling time.');
+  add('How many bacteria are present at the start?',`${B0} cells`,['0 cells',`${2*B0} cells`,`${dbl} cells`],'B(0) = B₀.');
+  add('What eventually slows real bacterial growth?','Limited food and space',['The half-life','A falling doubling time','Nothing'],'Stated in the text.');
+  add('Which statement describes both processes correctly?','In equal time intervals the quantity changes by the same factor',['In equal time intervals the quantity changes by the same amount','Both reach zero','Both grow without limit'],'Exponential change.');
+  add('A quantity falls by the same amount every hour. What kind of change is this?','Linear',['Exponential','Logarithmic','Half-life decay'],'Equal amounts, not equal factors.');
+  add('How does exponential decay look on a logarithmic vertical axis?','As a straight falling line',['As a curve that flattens','As a horizontal line','As a parabola'],'Stated in the text.');
+  add('What is the growth counterpart of the half-life?','The doubling time',['The decay rate','The initial amount','The growth limit'],'Time for the quantity to double.');
+  return {title:'Exponential decay and growth',html,pool}}});

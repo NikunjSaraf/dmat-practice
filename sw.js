@@ -1,14 +1,48 @@
 // Offline shell for dMAT Practice Room.
 // Bump CACHE when index.html changes so phones pick the new version up.
-const CACHE = 'dmat-v4';
+const CACHE = 'dmat-v5';
 const SHELL = [
   './',
-  './index.html',
-  './manifest.webmanifest',
+  './apple-touch-icon.png',
+  './css/app.css',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  './apple-touch-icon.png'
+  './index.html',
+  './js/app.js',
+  './js/core/equations.js',
+  './js/core/figures.js',
+  './js/core/latin.js',
+  './js/core/rng.js',
+  './js/formulas.js',
+  './js/ga-core.js',
+  './js/ga-legacy.js',
+  './js/ga/accounting.js',
+  './js/ga/algorithms.js',
+  './js/ga/argument.js',
+  './js/ga/breakeven.js',
+  './js/ga/chemistry.js',
+  './js/ga/circuits.js',
+  './js/ga/decay.js',
+  './js/ga/elasticity.js',
+  './js/ga/energy.js',
+  './js/ga/eoq.js',
+  './js/ga/ethics.js',
+  './js/ga/finance.js',
+  './js/ga/flowchart.js',
+  './js/ga/genetics.js',
+  './js/ga/history.js',
+  './js/ga/hydro.js',
+  './js/ga/kinematics.js',
+  './js/ga/linreg.js',
+  './js/ga/market.js',
+  './js/ga/network.js',
+  './js/ga/probability.js',
+  './js/ga/research.js',
+  './js/ga/sets.js',
+  './js/ga/statistics.js',
+  './js/ga/vectors.js',
+  './manifest.webmanifest'
 ];
 
 self.addEventListener('install', e => {

@@ -1,0 +1,36 @@
+// Sampling from a box — Mathematics
+registerGA({id:'prob',area:'Mathematics',build(r){
+  const R=ri(r,3,7),B=ri(r,2,6),n=R+B,dr=pick(r,[10,20]);
+  const html=`<p>A quality-control box contains ${R} red (defective) and ${B} blue (intact) parts, ${n} in total. Parts are drawn at random, each equally likely. Without replacement, a drawn part is not put back, so later probabilities change; with replacement, it is put back and each draw is independent.</p><p>For independent events P(A and B) = P(A)·P(B). For dependent events P(A and B) = P(A)·P(B | A). The probability of "at least one" is 1 minus the probability of "none". Outcomes that cannot happen together and cover all cases have probabilities that add up to 1. The expected number of successes in k independent draws is k × P(success).</p>`;
+  const F=frac,{pool,add}=poolOf(r);const pRR=F(R*(R-1),n*(n-1));
+  add('What is the probability that the first part drawn is red?',F(R,n),[F(B,n),F(R,B),F(1,R)],`${R} of ${n}.`);
+  add('What is the probability that the first part drawn is blue?',F(B,n),[F(R,n),F(B,R),F(1,B)],`${B} of ${n}.`);
+  add('What are the odds of drawing red against blue on one draw?',`${R} : ${B}`,[`${B} : ${R}`,`${R} : ${n}`,`1 : ${n}`],'Favourable : unfavourable.');
+  add('What is the probability of drawing either a red or a blue part on one draw?','1',['1/2',F(R,n),'0'],'Every part is red or blue.');
+  add('Without replacement, what is the probability that two draws are both red?',pRR,[F(R*R,n*n),F(R,n),F(R*(R-1),n*n)],`(${R}/${n})·(${R-1}/${n-1}).`);
+  add('Without replacement, what is the probability that two draws are both blue?',F(B*(B-1),n*(n-1)),[F(B*B,n*n),F(B,n),F(B*(B-1),n*n)],`(${B}/${n})·(${B-1}/${n-1}).`);
+  add('Without replacement, what is the probability of red first, then blue?',F(R*B,n*(n-1)),[F(R*B,n*n),F(2*R*B,n*(n-1)),F(R,n)],`(${R}/${n})·(${B}/${n-1}).`);
+  add('Without replacement, what is the probability of one red and one blue part, in any order?',F(2*R*B,n*(n-1)),[F(R*B,n*(n-1)),F(2*R*B,n*n),F(1,2)],'Two orders, each R·B/(n(n−1)).');
+  add('Without replacement, what is the probability of drawing two parts of the same colour?',F(R*(R-1)+B*(B-1),n*(n-1)),[F(R*R+B*B,n*n),F(1,2),pRR],'Both red + both blue.');
+  add('Without replacement, what is the probability that at least one of two draws is blue?',F(n*(n-1)-R*(R-1),n*(n-1)),[F(B*(B-1),n*(n-1)),F(B,n),F(n*n-R*R,n*n)],`1 − ${pRR}.`);
+  add('Without replacement, given that the first part was red, what is the probability that the second is red?',F(R-1,n-1),[F(R,n),F(R-1,n),F(R,n-1)],`${R-1} red left among ${n-1}.`);
+  add('Without replacement, given that the first part was red, what is the probability that the second is blue?',F(B,n-1),[F(B,n),F(B-1,n-1),F(R-1,n-1)],`All ${B} blue remain among ${n-1}.`);
+  add('Without replacement, given that the first part was blue, what is the probability that the second is blue?',F(B-1,n-1),[F(B,n),F(B,n-1),F(B-1,n)],`${B-1} blue left among ${n-1}.`);
+  add('Without replacement, what is the probability that three draws are all red?',F(R*(R-1)*(R-2),n*(n-1)*(n-2)),[F(R*R*R,n*n*n),F(R*(R-1),n*(n-1)),F(3*R,n)],`(${R}/${n})(${R-1}/${n-1})(${R-2}/${n-2}).`);
+  add('With replacement, what is the probability that two draws are both red?',F(R*R,n*n),[pRR,F(2*R,n),F(R,n)],`(${R}/${n})².`);
+  add('With replacement, what is the probability that two draws are both blue?',F(B*B,n*n),[F(B*(B-1),n*(n-1)),F(2*B,n),F(B,n)],`(${B}/${n})².`);
+  add('With replacement, what is the probability of at least one red in two draws?',F(n*n-B*B,n*n),[F(R*R,n*n),F(2*R,n),F(n*(n-1)-B*(B-1),n*(n-1))],'1 − P(both blue).');
+  add('With replacement, what is the probability of exactly one red in two draws?',F(2*R*B,n*n),[F(R*B,n*n),F(2*R*B,n*(n-1)),F(R,n)],'Two orders × (R/n)(B/n).');
+  add('With replacement, what is the expected number of red parts in two draws?',F(2*R,n),[F(R,n),F(R*R,n*n),'2'],'2 × P(red).');
+  add(`With replacement, how many red parts are expected in ${dr} draws?`,`${N(dr*R/n)}`,[`${R}`,`${N(dr*B/n)}`,`${N(dr/2)}`],`${dr} × ${R}/${n}.`);
+  add('One extra red part is added to the box. What is now the probability of red on one draw?',F(R+1,n+1),[F(R+1,n),F(R,n+1),F(R,n)],`${R+1} of ${n+1}.`);
+  add('Two parts come from two separate, identical boxes, one from each. What is the probability that both are red?',F(R*R,n*n),[pRR,F(2*R,2*n),F(R,n)],'Independent boxes: multiply.');
+  add('How many different pairs of parts can be chosen from the box?',`${n*(n-1)/2}`,[`${n*(n-1)}`,`${n*n}`,`${2*n}`],'n(n−1)/2.');
+  add('How many different pairs consist of two red parts?',`${R*(R-1)/2}`,[`${R*(R-1)}`,`${R*R}`,`${R}`],'R(R−1)/2.');
+  add('Without replacement, what do P(both red) + P(both blue) + P(one of each) add up to?','1',['1/2','It depends on the box','2'],'They cover all outcomes and cannot occur together.');
+  add('Which statement about drawing without replacement is correct?','The outcomes of successive draws are dependent',['Successive draws are independent','P(red) stays the same whatever happened before','Two blue parts cannot be drawn'],'Removing a part changes the box.');
+  add('Which statement about drawing with replacement is correct?','Each draw has the same probabilities as the first',['Later draws are more likely red','Draws are dependent','The second draw cannot repeat the first part'],'The box is restored each time.');
+  add('How is the probability of "at least one blue" found most easily?','1 − P(no blue)',['P(blue) × 2','P(blue) + P(red)','P(no blue) − 1'],'Complement rule.');
+  add('For dependent events A and B, which rule gives P(A and B)?','P(A) × P(B | A)',['P(A) × P(B)','P(A) + P(B)','P(A) − P(B)'],'Multiplication rule for dependent events.');
+  add('Without replacement, are "first part red" and "second part red" independent events?','No, the first result changes the second probability',['Yes, always','Only if the box is large','Yes, if the parts are mixed'],`P(2nd red) changes from ${F(R,n)} to ${F(R-1,n-1)} or ${F(R,n-1)}.`);
+  return {title:'Sampling from a box',html,pool}}});

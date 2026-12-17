@@ -1,0 +1,36 @@
+// Break-even analysis — Business administration
+registerGA({id:'be',area:'Business administration',build(r){
+  const p=pick(r,[20,25,30,40,50]),v=p-pick(r,[5,10]),cm=p-v,BE=pick(r,[1000,2000,3000,4000]),F=BE*cm,q=BE+pick(r,[500,1000]),tp=pick(r,[5000,10000]),dF=cm*200;
+  const html=`<p>A start-up sells one product. Fixed costs F (rent, salaries) are incurred regardless of output; variable costs (materials) arise for every unit. Each unit has a selling price p and variable cost v. The <b>contribution margin</b> per unit is p − v; the contribution margin ratio is (p − v)/p. Profit = q·(p − v) − F. The <b>break-even quantity</b>, where profit is zero and total revenue equals total cost, is F/(p − v). The <b>margin of safety</b> is the amount by which planned sales exceed the break-even quantity.</p>`+tbl([['Fixed costs F',`${N(F)} € per year`],['Price p',`${p} € per unit`],['Variable cost v',`${v} € per unit`],['Planned sales',`${N(q)} units per year`]],['Item','Value']);
+  const {pool,add}=poolOf(r);
+  add('What is the contribution margin per unit?',`${cm} €`,[`${p} €`,`${v} €`,`${p+v} €`],`${p} − ${v}.`);
+  add('What is the contribution margin ratio?',`${N(cm/p*100)}%`,[`${N(v/p*100)}%`,`${cm}%`,`${N(p/cm)}%`],`${cm}/${p}.`);
+  add('What is the break-even quantity?',`${N(BE)} units`,[`${N(F/p)} units`,`${N(F/v)} units`,`${N(BE*2)} units`],`${N(F)}/${cm}.`);
+  add('What is the break-even revenue?',`${N(BE*p)} €`,[`${N(F)} €`,`${N(BE*cm)} €`,`${N(BE*v)} €`],'Break-even quantity × price.');
+  add('What profit results from the planned sales?',`${N((q-BE)*cm)} €`,[`${N(q*cm)} €`,`${N(q*p-F)} €`,`${N((q-BE)*p)} €`],'q·(p − v) − F.');
+  add('What is the total revenue at planned sales?',`${N(q*p)} €`,[`${N(q*cm)} €`,`${N(q*v)} €`,`${N(BE*p)} €`],'q × p.');
+  add('What is the total cost at planned sales?',`${N(F+v*q)} €`,[`${N(v*q)} €`,`${N(F)} €`,`${N(F+p*q)} €`],'F + v·q.');
+  add('What total contribution do the planned sales generate?',`${N(q*cm)} €`,[`${N((q-BE)*cm)} €`,`${N(q*p)} €`,`${N(F)} €`],'q × (p − v).');
+  add('What is the margin of safety in units?',`${N(q-BE)} units`,[`${N(q)} units`,`${N(BE)} units`,`${N(q+BE)} units`],'Planned − break-even.');
+  add('What is the margin of safety as a share of planned sales?',`${N((q-BE)/q*100)}%`,[`${N((q-BE)/BE*100)}%`,`${N(BE/q*100)}%`,'50%'],'(q − BE)/q.');
+  add(`How many units must be sold for a profit of ${N(tp)} €?`,`${N(BE+tp/cm)} units`,[`${N(BE+tp/p)} units`,`${N(tp/cm)} units`,`${N((F+tp)/p)} units`],`(F + ${N(tp)})/${cm}.`);
+  add('How many units must be sold for a profit equal to the fixed costs?',`${N(2*BE)} units`,[`${N(BE)} units`,`${N(BE+F)} units`,`${N(BE*cm)} units`],'(F + F)/(p − v).');
+  add(`What is the result if only ${N(BE-500)} units are sold?`,`A loss of ${N(500*cm)} €`,[`A profit of ${N(500*cm)} €`,'Zero profit',`A loss of ${N(500*p)} €`],'500 units short of break-even × margin.');
+  add('What is the profit when sales equal the break-even quantity?','0 €',[`${N(F)} €`,`${N(BE*cm)} €`,`−${N(F)} €`],'Definition of break-even.');
+  add('How much does each unit sold beyond break-even add to profit?',`${cm} €`,[`${p} €`,`${v} €`,'0 €'],'The contribution margin.');
+  add(`Fixed costs rise by ${N(dF)} €. How does the break-even quantity change?`,'It rises by 200 units',['It falls by 200 units',`It rises by ${N(dF)} units`,'It stays the same'],`${N(dF)}/${cm}.`);
+  add('If the price rises while costs stay the same, what happens to the break-even quantity?','It falls',['It rises','It stays the same','It becomes negative'],'Higher margin per unit.');
+  add('If the variable cost per unit rises, what happens to the break-even quantity?','It rises',['It falls','It stays the same','It halves'],'Lower margin per unit.');
+  add('If the contribution margin per unit doubled, the break-even quantity would…','Halve',['Double','Stay the same','Quadruple'],'BE = F/(p − v).');
+  add('If fixed costs doubled, what would the profit at planned sales be?',`${N(q*cm-2*F)} €`,[`${N((q-BE)*cm)} €`,`${N(q*cm-F/2)} €`,`${N(2*(q-BE)*cm)} €`],'q·cm − 2F.');
+  add('If planned sales rose by 10%, by how much would profit rise?',`${N(0.1*q*cm)} €`,[`${N(0.1*(q-BE)*cm)} €`,`${N(0.1*q*p)} €`,'10%'],'Extra units × margin.');
+  add('What is the fixed cost per unit at planned sales?',`${N(F/q)} €`,[`${N(F/BE)} €`,`${v} €`,`${N(F/q+v)} €`],'F/q.');
+  add('What is the average total cost per unit at planned sales?',`${N(F/q+v)} €`,[`${N(F/q)} €`,`${p} €`,`${v} €`],'F/q + v.');
+  add('Which price would just break even if only the planned quantity were sold?',`${N(v+F/q)} €`,[`${p} €`,`${N(F/q)} €`,`${v} €`],'Price must cover v plus F per unit.');
+  add('If the price fell to the variable cost per unit, the firm would…','Never break even',['Break even at double the quantity','Always make a profit','Break even immediately'],'Contribution per unit would be zero.');
+  add('Which cost does not change with the number of units produced?','Fixed costs',['Variable costs','Total costs','Material costs'],'Stated in the text.');
+  add('How is rent for the workshop classified?','A fixed cost',['A variable cost','A contribution','Revenue'],'Paid regardless of output.');
+  add('How are raw materials per unit classified?','A variable cost',['A fixed cost','Profit','Contribution margin'],'Incurred per unit.');
+  add('When total contribution equals fixed costs, the firm is…','At break-even',['Making its target profit','Making a loss','At maximum capacity'],'Profit = 0.');
+  add('On a break-even chart, where is the break-even point?','Where the total revenue line crosses the total cost line',['Where revenue meets fixed costs','At zero output','Where variable cost peaks'],'Revenue = total cost.');
+  return {title:'Break-even analysis',html,pool}}});

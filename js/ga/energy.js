@@ -1,0 +1,37 @@
+// Energy use and efficiency — Engineering
+registerGA({id:'energy',area:'Engineering',build(r){
+  const P=pick(r,[2,4,5,10]),t=pick(r,[3,5,8]),[e1,e2]=pick(r,[[60,75],[60,80],[64,80],[72,90],[50,80]]),c=pick(r,[0.2,0.25,0.3]);
+  const E=P*t,out=E*e1/100,newE=out/(e2/100),save=E-newE,days=pick(r,[100,200,250]),Cm=Math.round(save*c*days);
+  const html=`<p>An electric pump motor draws ${P} kW of electrical power and runs for ${t} hours a day. Power is the rate of energy use (1 kW = 1,000 W); energy = power × time, so 1 kW running for 1 hour uses 1 kWh (= 3.6 MJ). The <b>efficiency</b> η is the share of input energy delivered as useful mechanical energy; the rest is lost, mostly as heat. By conservation of energy, efficiency cannot exceed 100%.</p>`+tbl([['Electrical input power',`${P} kW`],['Daily running time',`${t} h`],['Efficiency η',`${e1}%`],['Electricity price',`${c} € per kWh`]],['Item','Value'])+`<p>A replacement motor with ${e2}% efficiency would deliver the same useful energy and costs ${N(Cm)} €. Assume 30 days per month and 365 days per year.</p>`;
+  const {pool,add}=poolOf(r);
+  add('How much electrical energy does the motor use per day?',`${N(E)} kWh`,[`${N(P/t)} kWh`,`${N(out)} kWh`,`${N(E*1000)} kWh`],`${P} kW × ${t} h.`);
+  add('How much energy is that in megajoules?',`${N(E*3.6)} MJ`,[`${N(E/3.6)} MJ`,`${N(E*1000)} MJ`,`${N(E)} MJ`],'× 3.6.');
+  add('How much is the daily energy in watt-hours?',`${N(E*1000)} Wh`,[`${N(E)} Wh`,`${N(E*100)} Wh`,`${N(E*3600)} Wh`],'1 kWh = 1,000 Wh.');
+  add('What does the electricity cost per day?',`${N(E*c)} €`,[`${N(out*c)} €`,`${N(P*c)} €`,`${N(E/c)} €`],`${N(E)} × ${c}.`);
+  add('What does running the motor cost per hour?',`${N(P*c)} €`,[`${N(E*c)} €`,`${N(c)} €`,`${N(P*c*e1/100)} €`],`${P} kWh × ${c}.`);
+  add('How much energy does the motor use per month?',`${N(E*30)} kWh`,[`${N(E*4)} kWh`,`${N(E*12)} kWh`,`${N(out*30)} kWh`],'× 30 days.');
+  add('What does the electricity cost per month?',`${N(E*30*c)} €`,[`${N(E*c)} €`,`${N(out*30*c)} €`,`${N(P*30*c)} €`],'× 30.');
+  add('What does the electricity cost per year?',`${N(E*365*c)} €`,[`${N(E*12*c)} €`,`${N(E*30*c)} €`,`${N(out*365*c)} €`],'× 365.');
+  add('How much useful mechanical energy is delivered per day?',`${N(out)} kWh`,[`${N(E)} kWh`,`${N(E-out)} kWh`,`${N(E*e1)} kWh`],`${e1}% of ${N(E)}.`);
+  add('How much energy is lost per day?',`${N(E-out)} kWh`,[`${N(out)} kWh`,`${N(E)} kWh`,`${100-e1} kWh`],'Input − useful.');
+  add('What fraction of the input energy is lost?',`${100-e1}%`,[`${e1}%`,'0%','50%'],'1 − η.');
+  add('In what form is most of the lost energy released?','Heat',['Light','Sound only','Stored electricity'],'Stated in the text.');
+  add('What is the motor’s mechanical output power?',`${N(P*e1/100)} kW`,[`${P} kW`,`${N(P/(e1/100))} kW`,`${N(P*(1-e1/100))} kW`],'η × input power.');
+  add(`What output power would a ${e2}% motor deliver from the same ${P} kW input?`,`${N(P*e2/100)} kW`,[`${N(P*e1/100)} kW`,`${P} kW`,`${N(P/(e2/100))} kW`],'η × input.');
+  add(`How much electrical energy does the ${e2}% motor need per day?`,`${N(newE)} kWh`,[`${N(E*e2/100)} kWh`,`${N(E)} kWh`,`${N(out*e2/100)} kWh`],`${N(out)} ÷ ${e2/100}.`);
+  add('How much electrical energy does the new motor save per day?',`${N(save)} kWh`,[`${N(E-out)} kWh`,`${N(newE)} kWh`,`${N(E*(e2-e1)/100)} kWh`],`${N(E)} − ${N(newE)}.`);
+  add('How much money does the new motor save per day?',`${N(save*c)} €`,[`${N(save)} €`,`${N(E*c)} €`,`${N(newE*c)} €`],`${N(save)} kWh × ${c}.`);
+  add('After how many days would the new motor pay for itself through savings?',`About ${days} days`,[`About ${days*2} days`,`About ${Math.round(days/2)} days`,'About 30 days'],`${N(Cm)} € ÷ ${N(save*c)} € per day.`);
+  add('Which motor wastes less energy for the same useful output?',`The ${e2}% motor`,[`The ${e1}% motor`,'Both the same','It depends on the price'],'Higher efficiency.');
+  add(`The motor reports ${N(out)} kWh useful output from ${N(E)} kWh input. What is its efficiency?`,`${e1}%`,[`${100-e1}%`,`${N(E/out*100)}%`,'100%'],'Useful ÷ input.');
+  add('Why can no motor have an efficiency above 100%?','Energy cannot be created',['Electricity is too expensive','Motors are too heavy','Efficiency is measured in kW'],'Conservation of energy.');
+  add('If the daily running time doubled, the daily energy use would…','Double',['Stay the same','Halve','Quadruple'],'Energy ∝ time.');
+  add('If the motor ran at half power for the same time, the energy used would…','Halve',['Double','Stay the same','Quarter'],'Energy ∝ power.');
+  add('If the electricity price rose by 20%, the daily cost would become…',`${N(E*c*1.2)} €`,[`${N(E*c+20)} €`,`${N(E*c*0.8)} €`,`${N(E*c*2)} €`],'× 1.2.');
+  add('Two identical motors run side by side for the same time. Their combined energy use is…',`${N(2*E)} kWh per day`,[`${N(E)} kWh per day`,`${N(E/2)} kWh per day`,`${N(E*E)} kWh per day`],'Double.');
+  add(`How long can the motor run on 1 kWh?`,`${N(1/P)} h`,[`${P} h`,`${N(1/E)} h`,'1 h'],'Time = energy ÷ power.');
+  add('What is 1 kW in watts?','1,000 W',['100 W','10 W','3,600 W'],'Stated in the text.');
+  add('What does the watt measure?','Power, the rate of energy use',['Energy','Electric charge','Efficiency'],'1 W = 1 J/s.');
+  add('What does the kilowatt-hour measure?','Energy',['Power','Voltage','Efficiency'],'Power × time.');
+  add('How is power related to energy and time?','Power = energy ÷ time',['Power = energy × time','Power = time ÷ energy','They are unrelated'],'Rate of energy use.');
+  return {title:'Energy use and efficiency',html,pool}}});

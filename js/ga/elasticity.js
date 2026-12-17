@@ -1,0 +1,37 @@
+// Price elasticity — Economics
+registerGA({id:'elast',area:'Economics',build(r){
+  const P1=pick(r,[10,20,40,50]),dp=pick(r,[10,20,25]),dq=pick(r,[5,10,30,40,50]);const P2=P1*(1+dp/100),Q1=1000,Q2=Q1*(1-dq/100),e=dq/dp,R1=P1*Q1,R2=P2*Q2;
+  const cls=e>1?'Elastic':e<1?'Inelastic':'Unit elastic';
+  const html=`<p>A public transport company raises its ticket price from ${P1} € to ${N(P2)} €. Monthly ticket sales fall from ${N(Q1)} to ${N(Q2)}. The <b>price elasticity of demand</b> is the percentage change in quantity divided by the percentage change in price (both measured from the initial values). It is usually negative (law of demand); its absolute value is used here, and it has no units.</p><p>Demand is <b>elastic</b> if the elasticity exceeds 1 and <b>inelastic</b> if it is below 1. When demand is inelastic, a price rise increases total revenue; when demand is elastic, it reduces revenue; at unit elasticity revenue is unchanged (and at its maximum). Perfectly inelastic demand does not respond to price at all; perfectly elastic demand falls to zero at any price rise. Demand tends to be more elastic for goods with many substitutes, for luxuries, for goods taking a large share of the budget and in the long run.</p><p>Related measures: the <b>income elasticity</b> (positive for normal goods) and the <b>cross-price elasticity</b> (positive for substitutes, negative for complements).</p>`;
+  const {pool,add}=poolOf(r);
+  add('By what percentage did the price change?',`+${dp}%`,[`+${N(P2-P1)}%`,`−${dp}%`,`+${N(dp/2)}%`],`(${N(P2)} − ${P1})/${P1}.`);
+  add('By what percentage did quantity change?',`−${dq}%`,[`−${N(Q1-Q2)}%`,`+${dq}%`,`−${dp}%`],`(${N(Q2)} − ${N(Q1)})/${N(Q1)}.`);
+  add('What is the (absolute) price elasticity of demand?',`${N(e)}`,[`${N(1/e)}`,`${N(e*2)}`,`${N(dq-dp)}`],`${dq}/${dp}.`);
+  add('How should demand be classified?',cls,cls==='Elastic'?['Inelastic','Unit elastic','Perfectly inelastic']:cls==='Inelastic'?['Elastic','Unit elastic','Perfectly elastic']:['Elastic','Inelastic','Perfectly inelastic'],`Elasticity = ${N(e)}.`);
+  add('What was monthly revenue before the price change?',`${N(R1)} €`,[`${N(R2)} €`,`${N(P2*Q1)} €`,`${N(P1*Q2)} €`],`${P1} × ${N(Q1)}.`);
+  add('What is monthly revenue after the price change?',`${N(R2)} €`,[`${N(R1)} €`,`${N(P2*Q1)} €`,`${N(P1*Q2)} €`],`${N(P2)} × ${N(Q2)}.`);
+  add('What happened to monthly revenue?',R2>R1?`It rose by ${N(R2-R1)} €`:R2<R1?`It fell by ${N(R1-R2)} €`:'It stayed the same',[`It rose by ${N(Math.abs(R2-R1)+P1*10)} €`,`It fell by ${N(Math.abs(R2-R1)+500)} €`,R2===R1?`It rose by ${N(P1*50)} €`:'It stayed the same'],`${N(R1)} → ${N(R2)} €.`);
+  add('How many fewer tickets are sold per month?',`${N(Q1-Q2)}`,[`${dq}`,`${N(Q2)}`,`${N((Q1-Q2)/2)}`],`${N(Q1)} − ${N(Q2)}.`);
+  add('What is the new ticket price?',`${N(P2)} €`,[`${N(P1+dp)} €`,`${N(P1*(1-dp/100))} €`,`${P1} €`],`${P1} × ${1+dp/100}.`);
+  add('How many tickets are sold per month after the change?',`${N(Q2)}`,[`${N(Q1)}`,`${N(Q1*(1-dp/100))}`,`${N(Q1-dq)}`],`${N(Q1)} × ${1-dq/100}.`);
+  add(`If the elasticity were 2, by what percentage would quantity fall after a ${dp}% price rise?`,`${2*dp}%`,[`${dp}%`,`${N(dp/2)}%`,`${dp+2}%`],'Elasticity × % price change.');
+  add(`If the elasticity were 0.5, by what percentage would quantity fall after a ${dp}% price rise?`,`${N(dp/2)}%`,[`${dp}%`,`${2*dp}%`,`${N(dp-0.5)}%`],'0.5 × '+dp+'.');
+  add(`If the price instead fell by ${dp}% with the same elasticity, by what percentage would quantity rise?`,`${N(e*dp)}%`,[`${dp}%`,`${N(dp/e)}%`,`${N(e)}%`],'Elasticity × % change.');
+  add('If demand were perfectly inelastic, what would the price rise do to ticket sales?','Leave them unchanged',['Reduce them to zero','Reduce them by the same percentage','Increase them'],'No response to price.');
+  add('What does perfectly elastic demand mean?','Any price rise makes quantity demanded fall to zero',['Quantity never changes','Revenue is always constant','Elasticity equals 1'],'Stated in the text.');
+  add('Demand is elastic. How can the company raise revenue?','Lower the price',['Raise the price','Keep the price and cut service','Price changes cannot affect revenue'],'With elastic demand, quantity responds more than price.');
+  add('Demand is inelastic. How can the company raise revenue?','Raise the price',['Lower the price','Give tickets away','Revenue cannot change'],'Quantity falls proportionally less than price rises.');
+  add('At unit elasticity, a small price rise leaves revenue…','Unchanged',['Higher','Lower','At zero'],'Percentage changes cancel.');
+  add('At what elasticity is revenue at its maximum?','1',['0','2','Infinite'],'Stated in the text.');
+  add('Which product is likely to have the most elastic demand?','One brand of cereal among many similar brands',['Tap water','Essential medicine','Electricity for heating'],'Many substitutes.');
+  add('Which product is likely to have inelastic demand?','A necessity with no close substitute',['A luxury holiday','One of many coffee brands','A designer accessory'],'Few alternatives.');
+  add('How does elasticity usually change over a longer time period?','Demand becomes more elastic',['Demand becomes less elastic','It stays the same','It becomes zero'],'People find substitutes over time.');
+  add('A good takes a large share of household budgets. Its demand tends to be…','More elastic',['Less elastic','Perfectly inelastic','Unrelated to price'],'Price changes matter more.');
+  add('What unit does price elasticity have?','None: it is a ratio of percentages',['€ per ticket','Tickets per €','Percent'],'Units cancel.');
+  add('Why is the measured elasticity usually negative before taking its absolute value?','Price and quantity demanded move in opposite directions',['Prices are negative','Revenue fell','Supply is fixed'],'Law of demand.');
+  add('Income elasticity of demand for a good is positive. The good is…','A normal good',['An inferior good','A complement','A substitute'],'Demand rises with income.');
+  add('The cross-price elasticity between bus tickets and train tickets is positive. They are…','Substitutes',['Complements','Unrelated','Inferior goods'],'A rise in one price raises demand for the other.');
+  add('The cross-price elasticity between cars and petrol is negative. They are…','Complements',['Substitutes','Unrelated','Luxuries'],'Used together.');
+  add(`If prices went back from ${N(P2)} € to ${P1} €, would the percentage change be −${dp}%?`,`No, it would be −${N((P2-P1)/P2*100)}% because the base is now ${N(P2)} €`,[`Yes, exactly −${dp}%`,`No, it would be +${dp}%`,`No, it would be −${2*dp}%`],'Percentage changes depend on the starting value.');
+  add('Which statement about this price rise is correct?',R2>R1?'Revenue rose because demand is inelastic':R2<R1?'Revenue fell because demand is elastic':'Revenue was unchanged because demand is unit elastic',['Revenue always rises when prices rise','Revenue always falls when prices rise','Ticket sales rose'],`Elasticity ${N(e)}.`);
+  return {title:'Price elasticity',html,pool}}});

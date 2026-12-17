@@ -1,0 +1,37 @@
+// Sets and conditional statements — Mathematics
+registerGA({id:'sets',area:'Mathematics',build(r){
+  const Nn=pick(r,[100,120,150,200]),both=pick(r,[10,15,20]),onlyA=pick(r,[20,30,35]),onlyB=pick(r,[15,25,30]);const A=onlyA+both,B=onlyB+both,neither=Nn-onlyA-onlyB-both,uni=A+B-both;
+  const R=pick(r,[{x:'takes Programming',nx:'does not take Programming',y:'has a laptop',ny:'has no laptop'},{x:'takes Statistics',nx:'does not take Statistics',y:'owns a calculator',ny:'does not own a calculator'}]);
+  const html=`<p>A faculty surveys ${Nn} students about two electives: ${A} students take Statistics (S), ${B} take Programming (P), and ${both} take both.</p><p>For two sets, |S ∪ P| = |S| + |P| − |S ∩ P| (inclusion–exclusion); ∪ ("union") means "or", ∩ ("intersection") means "and". Two overlapping circles divide a Venn diagram into four regions. "Only S" means S but not P.</p><p>The faculty also states a rule: <i>"If a student ${R.x}, then the student ${R.y}."</i> A conditional "if X then Y" is logically equivalent to its contrapositive "if not Y then not X", but not to its converse "if Y then X" or its inverse "if not X then not Y". The negation of "all X are Y" is "at least one X is not Y".</p>`;
+  const {pool,add}=poolOf(r);
+  add('How many students take only Statistics?',`${onlyA}`,[`${A}`,`${both}`,`${A+both}`],`${A} − ${both}.`);
+  add('How many students take only Programming?',`${onlyB}`,[`${B}`,`${both}`,`${B+both}`],`${B} − ${both}.`);
+  add('How many students take exactly one of the two electives?',`${onlyA+onlyB}`,[`${uni}`,`${A+B}`,`${onlyA}`],'Only S + only P.');
+  add('How many students take at least one of the two electives?',`${uni}`,[`${A+B}`,`${A+B-2*both}`,`${Nn-both}`],`${A} + ${B} − ${both}.`);
+  add('How many students take neither elective?',`${neither}`,[`${Nn-A-B}`,`${Nn-A}`,`${neither+both}`],`${Nn} − ${uni}.`);
+  add('How many students do not take Programming?',`${Nn-B}`,[`${onlyA}`,`${neither}`,`${Nn-A}`],`${Nn} − ${B}.`);
+  add('How many students do not take Statistics?',`${Nn-A}`,[`${onlyB}`,`${neither}`,`${Nn-B}`],`${Nn} − ${A}.`);
+  add('What percentage of all students take both electives?',`${N(both/Nn*100)}%`,[`${N(both/A*100)}%`,`${N(both/uni*100)}%`,`${both}%`],`${both}/${Nn}.`);
+  add('A student is chosen at random from all students. What is the probability that the student takes neither elective?',frac(neither,Nn),[frac(neither,uni),frac(uni,Nn),frac(both,Nn)],`${neither}/${Nn}.`);
+  add('A randomly chosen Statistics student is selected. What is the probability that this student also takes Programming?',frac(both,A),[frac(both,Nn),frac(both,B),frac(A,Nn)],`${both} of ${A}.`);
+  add('A randomly chosen Programming student is selected. What is the probability that this student also takes Statistics?',frac(both,B),[frac(both,Nn),frac(both,A),frac(B,Nn)],`${both} of ${B}.`);
+  add('What is the ratio of Statistics students to Programming students?',`${A} : ${B}`,[`${B} : ${A}`,`${onlyA} : ${onlyB}`,`${A} : ${Nn}`],'Totals of each elective.');
+  add('Given only the sizes of S and P, what is the largest possible number taking both?',`${Math.min(A,B)}`,[`${A+B}`,`${Math.max(A,B)}`,`${both}`],'The overlap cannot exceed the smaller set.');
+  add('Given only the sizes of S, P and the total, what is the smallest possible number taking both?',`${Math.max(0,A+B-Nn)}`,[`${both}`,`${Math.min(A,B)}`,`${A+B}`],'Overlap must be at least A + B − total (and not below 0).');
+  add('Into how many regions do two overlapping circles divide a Venn diagram (including outside)?','4',['3','2','6'],'Only S, only P, both, neither.');
+  add('What does the symbol ∪ mean?','Or (union)',['And (intersection)','Not','If … then'],'Stated in the text.');
+  add('What does the symbol ∩ mean?','And (intersection)',['Or (union)','Not','Subset'],'Stated in the text.');
+  add('Which statement is true for this group?','Some Statistics students take Programming',['No Statistics student takes Programming','All Statistics students take Programming','All students take Statistics'],`${both} take both.`);
+  add('Which statement about the Programming students is true?','Not all Programming students take Statistics',['All Programming students take Statistics','No student takes Programming','Every student takes at least one elective'],`${onlyB} take only Programming.`);
+  add('Which statement follows logically from the rule?',`A student who ${R.ny} ${R.nx.replace('does not take','does not take')}`,[`A student who ${R.y} ${R.x}`,`A student who ${R.nx} ${R.ny}`,'Every student has both'],'That is the contrapositive.');
+  add('Which statement is the converse of the rule?',`If a student ${R.y}, then the student ${R.x}`,[`If a student ${R.ny}, then the student ${R.nx}`,`If a student ${R.nx}, then the student ${R.ny}`,`Some students who ${R.x} do not comply`],'The converse swaps condition and conclusion.');
+  add('Which statement is the inverse of the rule?',`If a student ${R.nx}, then the student ${R.ny}`,[`If a student ${R.y}, then the student ${R.x}`,`If a student ${R.ny}, then the student ${R.nx}`,`Every student ${R.x}`],'The inverse negates both parts without swapping.');
+  add(`A student ${R.ny}. What follows from the rule?`,`The student ${R.nx}`,[`The student ${R.x}`,'Nothing follows','The student takes both electives'],'Contrapositive.');
+  add(`A student ${R.y}. What follows from the rule?`,'Nothing certain about the elective',[`The student ${R.x}`,`The student ${R.nx}`,'The student takes both electives'],'That would be the converse.');
+  add(`A student ${R.nx}. What follows from the rule?`,'Nothing certain',[`The student ${R.ny}`,`The student ${R.y}`,'The student takes no elective'],'That would be the inverse.');
+  add(`A student ${R.x}. What follows from the rule?`,`The student ${R.y}`,['Nothing certain',`The student ${R.ny}`,'The student takes both electives'],'Direct application of the rule.');
+  add('Which conditional is logically equivalent to "if X then Y"?','If not Y, then not X',['If Y, then X','If not X, then not Y','X and Y'],'The contrapositive.');
+  add(`What is the negation of "All students who ${R.x.replace('takes','take')} ${R.y.replace('has','have').replace('owns','own')}"?`,`At least one student who ${R.x} ${R.ny}`,[`No student who ${R.x} ${R.y}`,`All students who ${R.x.replace('takes','take')} ${R.ny.replace('has no','have no').replace('does not own','do not own')}`,`Every student ${R.y}`],'Negating "all" gives "at least one … not".');
+  add('What is the negation of "Some students take both electives"?','No student takes both electives',['All students take both electives','Some students take neither','Some students take only one'],'"Some" is negated by "none".');
+  add('If 10 more students joined and took only Statistics, how many would take at least one elective?',`${uni+10}`,[`${uni}`,`${uni+20}`,`${A+10}`],'Union grows by 10.');
+  return {title:'Sets and conditional statements',html,pool}}});

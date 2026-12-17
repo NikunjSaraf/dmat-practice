@@ -1,0 +1,37 @@
+// Interest and present value — Economics
+registerGA({id:'fin',area:'Economics',build(r){
+  const P=pick(r,[1000,2000,5000,10000]),i=pick(r,[5,10,20]),n=pick(r,[3,4,5]);const g=1+i/100,ir=i/100;
+  const inf=pick(r,[2,3,4].filter(x=>x<i)),rt=pick(r,[6,8,9,12]);
+  const html=`<p>A savings bank offers two products. With <b>simple interest</b>, interest each year is a fixed share i of the original principal P, so after n years the balance is P(1 + n·i). With <b>compound interest</b>, interest is added to the balance at each year-end and earns interest itself, so the balance is P(1 + i)ⁿ. Interest more frequent than yearly (for example monthly) compounds slightly faster.</p><p>The present value of an amount F due in t years is F/(1 + i)ᵗ; 1/(1 + i) is the one-year discount factor. The real interest rate is approximately the nominal rate minus inflation. The "rule of 72" estimates that money doubles after about 72/(interest rate in %) years under compounding.</p>`+tbl([['Principal P',`${N(P)} €`],['Annual interest rate i',`${i}%`],['Horizon n',`${n} years`]],['Item','Value']);
+  const {pool,add}=poolOf(r);
+  add(`Under simple interest, how much total interest is earned over ${n} years?`,`${N(P*ir*n)} €`,[`${N(P*(g**n-1))} €`,`${N(P*ir)} €`,`${N(P*(1+ir*n))} €`],`P·i·n.`);
+  add(`Under simple interest, what is the balance after ${n} years?`,`${N(P*(1+ir*n))} €`,[`${N(P*g**n)} €`,`${N(P*ir*n)} €`,`${N(P+P*ir)} €`],'P(1 + n·i).');
+  add('Under simple interest, how much interest is earned each year?',`${N(P*ir)} €`,[`${N(P*ir*n)} €`,`${N(P*g)} €`,`${N(P*ir/2)} €`],'P·i.');
+  add('Under compounding, what is the balance after 2 years?',`${N(P*g*g)} €`,[`${N(P*(1+2*ir))} €`,`${N(P*g)} €`,`${N(P*g**3)} €`],`${P}·${g}².`);
+  add('Under compounding, what is the balance after 3 years?',`${N(P*g**3)} €`,[`${N(P*(1+3*ir))} €`,`${N(P*g*g)} €`,`${N(P*g**4)} €`],`${P}·${g}³.`);
+  add('Under compounding, how much total interest is earned over 2 years?',`${N(P*(g*g-1))} €`,[`${N(2*P*ir)} €`,`${N(P*g*g)} €`,`${N(P*ir)} €`],'Balance − principal.');
+  add('Under compounding, how much interest is earned in year 2 alone?',`${N(P*g*ir)} €`,[`${N(P*ir)} €`,`${N(P*g*g)} €`,`${N(2*P*ir)} €`],'Balance after year 1 × i.');
+  add('After 2 years, how much more does compound interest yield than simple interest?',`${N(P*ir*ir)} €`,[`${N(P*ir)} €`,'0 €',`${N(2*P*ir*ir)} €`],'P(1+i)² − P(1+2i) = P·i².');
+  add('After 1 year, how do the simple and compound balances compare?','They are equal',['Compound is higher','Simple is higher','It depends on P'],'No interest on interest yet.');
+  add(`For the same P, i and n > 1, which product yields more?`,'Compound interest',['Simple interest','They yield the same','It depends on the principal'],'Compounding earns interest on interest.');
+  add('Under simple interest, how does the interest in the last year compare with the first year?','It is the same',['It is larger','It is smaller','It is zero'],'Always P·i.');
+  add('Under compounding, how does each year’s interest change?','It grows each year',['It stays the same','It shrinks each year','It is zero after year 1'],'The balance it is calculated on grows.');
+  add('By what percentage has the compound balance grown after 2 years?',`${N((g*g-1)*100)}%`,[`${2*i}%`,`${i}%`,`${N(g*g*100)}%`],'(1+i)² − 1.');
+  add('Using the rule of 72, roughly how many years until the money doubles under compounding?',`${N(72/i)} years`,[`${N(100/i)} years`,`${N(72*i/100)} years`,`${N(72/i/2)} years`],`72/${i}.`);
+  add(`Using the rule of 72, roughly how long does doubling take at ${rt}%?`,`${N(72/rt)} years`,[`${N(100/rt)} years`,`${rt} years`,`${N(72/rt*2)} years`],`72/${rt}.`);
+  add('Under simple interest, how many years until the balance doubles?',`${N(100/i)} years`,[`${N(72/i)} years`,`${i} years`,`${N(50/i)} years`],'Interest must reach P: n·i = 1.');
+  add('If the interest rate halves, what happens to the rule-of-72 doubling time?','It doubles',['It halves','It stays the same','It quadruples'],'72/(i/2) = 2 × 72/i.');
+  add(`What is the present value of ${N(P*g)} € due in one year?`,`${N(P)} €`,[`${N(P*g*g)} €`,`${N(P*g*(1-ir))} €`,`${N(P*g)} €`],`${N(P*g)}/${g}.`);
+  add(`What is the present value of ${N(P*g*g)} € due in two years?`,`${N(P)} €`,[`${N(P*g)} €`,`${N(P*g*g*(1-2*ir))} €`,`${N(P*g*g)} €`],'Divide by (1+i)².');
+  add('What is the one-year discount factor?',`${N(1/g)}`,[`${g}`,`${N(1-ir)}`,`${ir}`],'1/(1+i).');
+  add('If the interest rate rises, what happens to the present value of a fixed future amount?','It falls',['It rises','It stays the same','It doubles'],'You divide by a larger factor.');
+  add(`If inflation is ${i}% per year, what is the approximate real interest rate?`,'0%',[`${i}%`,`${2*i}%`,`−${i}%`],'Nominal − inflation.');
+  add(`If inflation is ${inf}% per year, what is the approximate real interest rate?`,`${i-inf}%`,[`${i+inf}%`,`${i}%`,`${inf}%`],`${i} − ${inf}.`);
+  add('If inflation exceeds the nominal interest rate, the real rate is…','Negative',['Positive','Zero','Equal to inflation'],'Real ≈ nominal − inflation < 0.');
+  add('Interest is compounded monthly instead of yearly at the same nominal rate. The balance after one year is…','Slightly higher',['Slightly lower','Exactly the same','Twelve times higher'],'More frequent compounding.');
+  add('Which expression gives the compound balance after n years?','P(1 + i)ⁿ',['P(1 + n·i)','P·i·n','P + iⁿ'],'Stated in the text.');
+  add('If the principal doubles, what happens to the interest earned?','It doubles',['It stays the same','It quadruples','It halves'],'Interest is proportional to P.');
+  add(`A firm borrows ${N(P)} € for one year at ${i}% simple interest. How much does it repay?`,`${N(P*g)} €`,[`${N(P*ir)} €`,`${N(P)} €`,`${N(P*g*g)} €`],'P(1+i).');
+  add('What growth factor applies over 2 years under compounding?',`${N(g*g)}`,[`${N(1+2*ir)}`,`${g}`,`${N(2*g)}`],'(1+i)².');
+  add('How much must be deposited today to have 1,000 € in one year?',`${N(1000/g)} €`,[`${N(1000*(1-ir))} €`,`${N(1000*g)} €`,'1,000 €'],'1000/(1+i).');
+  return {title:'Interest and present value',html,pool}}});
