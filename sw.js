@@ -1,6 +1,6 @@
 // Offline shell for dMAT Practice Room.
 // Bump CACHE when index.html changes so phones pick the new version up.
-const CACHE = 'dmat-v1';
+const CACHE = 'dmat-v2';
 const SHELL = [
   './',
   './index.html',
