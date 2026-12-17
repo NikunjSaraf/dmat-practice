@@ -1,6 +1,6 @@
 // Offline shell for dMAT Practice Room.
 // Bump CACHE when index.html changes so phones pick the new version up.
-const CACHE = 'dmat-v2';
+const CACHE = 'dmat-v3';
 const SHELL = [
   './',
   './index.html',
@@ -42,8 +42,22 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== location.origin) return;
 
-  // Same origin: serve the cached shell first so the app opens with no network,
-  // and refresh the copy in the background.
+  // Opening the app: try the network first, so a push shows up on the next open
+  // rather than one open later. Fall back to the cached page when offline.
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req)
+        .then(res => {
+          if (res && res.ok) caches.open(CACHE).then(c => c.put('./index.html', res.clone()));
+          return res;
+        })
+        .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Everything else: serve the cached copy first so the app opens with no
+  // network, and refresh it in the background.
   e.respondWith(
     caches.match(req).then(hit => {
       const net = fetch(req).then(res => {
